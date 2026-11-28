@@ -92,6 +92,8 @@ export interface ChatTurn {
   saveTool: string;
   refused: string;
   empty: string;
+  /** Extra guidance for this turn only, from the person's latest message (e.g. how to answer "what can I cook?"). */
+  note?: (latest: string) => string | null;
   runTool: (name: string, input: Row, actions: ChatAction[]) => string;
 }
 
@@ -123,7 +125,13 @@ export async function runChat(db: DatabaseSync, req: FastifyRequest, reply: Fast
   const stream = /application\/x-ndjson/.test(req.headers.accept ?? '');
   // Web search, when the admin leaves it on, rides along with the chat's own tools.
   const web = webTools(db);
-  const withWeb = web.length ? { ...turn, tools: [...turn.tools, ...web], system: [...turn.system, { type: 'text' as const, text: WEB_RULES }] } : turn;
+  const note = turn.note?.(history[history.length - 1].content) ?? null;
+  const system = [
+    ...turn.system,
+    ...(web.length ? [{ type: 'text' as const, text: WEB_RULES }] : []),
+    ...(note ? [{ type: 'text' as const, text: note }] : []),
+  ];
+  const withWeb = { ...turn, tools: web.length ? [...turn.tools, ...web] : turn.tools, system };
   await keepAlive(reply, async (onText) => {
     const { reply: replyText, actions, sources } = await chatLoop((p, t) => ask(db, p, t), { ...withWeb, canForce: canForceTool(model) }, history, wantsSave, onText);
     const stored: StoredMsg[] = [...history, { role: 'assistant', content: replyText, actions, ...(sources.length ? { sources } : {}) }];
