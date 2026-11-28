@@ -91,6 +91,28 @@ test('shopping list quick-add, merge, check-off to inventory', async () => {
   assert.equal(sugg[0].name, 'chicken thighs');
 });
 
+test('item suggestions cover the pantry, past shopping and deleted pantry items', async () => {
+  const { login, call } = await setup();
+  const a = await login('Suggester');
+  const home = (await call(a, 'POST', '/api/homes', { name: 'Suggest Home' })).body;
+  const base = `/api/homes/${home.id}`;
+  const oats = (await call(a, 'POST', `${base}/items`, { name: 'Oats', quantity: 0, unit: 'lb', location: 'Pantry', category: 'Grains & Pasta' })).body;
+  const tofu = (await call(a, 'POST', `${base}/items`, { name: 'Tofu', quantity: 2, unit: 'block' })).body;
+  await call(a, 'DELETE', `${base}/items/${tofu.id}`);
+  await call(a, 'POST', `${base}/shopping`, { text: 'bagels, oats' });
+  for (const i of (await call(a, 'GET', `${base}/shopping`)).body) await call(a, 'PATCH', `${base}/shopping/${i.id}`, { checked: true, addToInventory: false });
+  const sugg = (await call(a, 'GET', `${base}/item-suggestions`)).body as { name: string; source: string; unit: string | null; itemId?: string; timesBought: number }[];
+  const by = (n: string) => sugg.find((s) => s.name.toLowerCase() === n);
+  assert.equal(by('oats')?.source, 'pantry');
+  assert.equal(by('oats')?.itemId, oats.id);
+  assert.equal(by('oats')?.unit, 'lb');
+  assert.equal(by('oats')?.timesBought, 1);
+  assert.equal(sugg.filter((s) => s.name.toLowerCase() === 'oats').length, 1);
+  assert.equal(by('bagels')?.source, 'bought');
+  assert.equal(by('tofu')?.source, 'gone');
+  assert.equal(by('tofu')?.unit, 'block');
+});
+
 test('more than one shopping list: Main, quick trips and long-term lists', async () => {
   const { login, call } = await setup();
   const a = await login('Lister');

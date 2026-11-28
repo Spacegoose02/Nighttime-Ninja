@@ -88,6 +88,12 @@ export interface Item {
   frozenOn: string | null;
 }
 
+/** Something the home has or has had: in the pantry now, bought before, or a pantry item since deleted. */
+export interface PastItem {
+  name: string; source: 'pantry' | 'bought' | 'gone'; category: string; unit: string | null; timesBought: number;
+  itemId?: string; quantity?: number; location?: string; icon?: string | null; lowThreshold?: number | null; barcode?: string | null;
+}
+
 export interface ShoppingItem {
   id: string; name: string; quantity: number | null; unit: string | null; category: string; note: string | null;
   checked: boolean; createdAt: string; checkedAt: string | null; addedBy: string | null;
