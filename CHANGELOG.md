@@ -2,6 +2,12 @@
 
 Every release, newest first. The full notes for each one are on its [GitHub release page](https://github.com/Spacegoose02/Nighttime-Ninja/releases).
 
+## [0.21.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.21.0) - 2026-11-28
+
+Chef Gordy plans around your pantry and your shopping lists.
+
+- **Pantry dishes and ones worth shopping for:** ask Gordy what to cook and he now gives two groups, dishes you can make from the pantry and new dishes worth a shopping trip, each with a "To buy" line. He knows your shopping lists and can add items to the one you name. Perfect-my-recipe meal ideas now mix pantry dishes with at least one new idea.
+
 ## [0.20.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.20.0) - 2026-11-15
 
 Chef Gordy knows your recipe book.
