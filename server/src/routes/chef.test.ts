@@ -10,7 +10,7 @@ process.env.ALLOW_LOCAL_LOGIN = 'true';
 const { openMemoryDb } = await import('../db.ts');
 const { buildApp } = await import('../app.ts');
 const { clearRateLimit } = await import('../security.ts');
-const { searchBook, readBookRecipe } = await import('./chef.ts');
+const { searchBook, readBookRecipe, addToShoppingList, listsForPrompt, PERSONA } = await import('./chef.ts');
 
 async function twoHomes() {
   clearRateLimit('local:ip:127.0.0.1');
@@ -76,4 +76,32 @@ test("Gordy never sees another household's recipes", async () => {
   assert.throws(() => readBookRecipe(db, mine, { id: secret }), /not in the recipe book/);
   assert.throws(() => readBookRecipe(db, mine, { title: 'Secret Chili' }), /not in the recipe book/);
   assert.throws(() => readBookRecipe(db, mine, { title: '%' }), /not in the recipe book/, 'LIKE wildcards are matched literally');
+});
+
+test('Gordy suggests both pantry dishes and ones worth shopping for', () => {
+  assert.match(PERSONA, /From your pantry/);
+  assert.match(PERSONA, /Worth a shopping trip/);
+  assert.match(PERSONA, /To buy:/);
+  assert.doesNotMatch(PERSONA, /Lean on it/, 'the pantry is a starting point, not the only source of ideas');
+});
+
+test('Gordy puts shopping items on the list asked for, main by default', async () => {
+  const { db, mine, theirs } = await twoHomes();
+  const actions: import('./aichat.ts').ChatAction[] = [];
+  assert.match(addToShoppingList(db, mine, { items: [{ name: 'buttermilk' }] }, null, actions), /Added to the shopping list: buttermilk/);
+  assert.equal(listsForPrompt(db, mine), null, 'one list needs no picking');
+
+  db.prepare("INSERT INTO shopping_lists (id, home_id, name, position) VALUES ('costco', ?, 'Costco', 5)").run(mine);
+  db.prepare("INSERT INTO shopping_lists (id, home_id, name, position) VALUES ('nope', ?, 'Their List', 5)").run(theirs);
+  assert.match(listsForPrompt(db, mine) ?? '', /- Costco/);
+  assert.doesNotMatch(listsForPrompt(db, mine) ?? '', /Their List/);
+
+  assert.match(addToShoppingList(db, mine, { list: 'costco', items: [{ name: 'ribeye', quantity: 2, unit: 'lb' }], forRecipe: 'Steak night' }, null, actions), /the Costco list: ribeye/);
+  const row = db.prepare("SELECT list_id, note FROM shopping_items WHERE home_id = ? AND name = 'ribeye'").get(mine) as { list_id: string; note: string };
+  assert.equal(row.list_id, 'costco');
+  assert.equal(row.note, 'for Steak night');
+  assert.equal(actions.at(-1)?.label, 'Added ribeye to the Costco list');
+
+  assert.throws(() => addToShoppingList(db, mine, { list: 'Their List', items: [{ name: 'beans' }] }, null, actions), /no shopping list called "Their List"/);
+  assert.throws(() => addToShoppingList(db, mine, { items: [{ name: '' }] }, null, actions), /at least one item/);
 });
