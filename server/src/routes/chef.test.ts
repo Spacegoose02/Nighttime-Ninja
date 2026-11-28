@@ -10,7 +10,7 @@ process.env.ALLOW_LOCAL_LOGIN = 'true';
 const { openMemoryDb } = await import('../db.ts');
 const { buildApp } = await import('../app.ts');
 const { clearRateLimit } = await import('../security.ts');
-const { searchBook, readBookRecipe, addToShoppingList, listsForPrompt, PERSONA } = await import('./chef.ts');
+const { searchBook, readBookRecipe, addToShoppingList, listsForPrompt, PERSONA, ideasNote } = await import('./chef.ts');
 
 async function twoHomes() {
   clearRateLimit('local:ip:127.0.0.1');
@@ -83,6 +83,30 @@ test('Gordy suggests both pantry dishes and ones worth shopping for', () => {
   assert.match(PERSONA, /Worth a shopping trip/);
   assert.match(PERSONA, /To buy:/);
   assert.doesNotMatch(PERSONA, /Lean on it/, 'the pantry is a starting point, not the only source of ideas');
+});
+
+test('asking what to cook gets a reminder to include shopping-trip ideas', () => {
+  for (const q of [
+    'What can I cook tonight with what I have?',
+    "What's for dinner? Some ideas from my pantry and some worth shopping for",
+    'Inspire me with something new to cook this week',
+    'what should we make for supper',
+    'Any dinner ideas?',
+    'What to cook this weekend',
+  ]) assert.match(ideasNote(q) ?? '', /Worth a shopping trip/, q);
+  for (const q of [
+    'What can I cook to use up the things in my kitchen that are about to expire?',
+    'What can I make with only what I have? No shopping today.',
+    "What can I make tonight? I don't want to go to the store",
+  ]) {
+    const note = ideasNote(q) ?? '';
+    assert.match(note, /pantry ideas only/, q);
+    assert.doesNotMatch(note, /Worth a shopping trip/, q);
+  }
+  for (const q of ["Hardee's-style buttermilk biscuits", 'What temperature do I cook a ribeye to?', 'How long do I rest a steak?', 'Save it']) {
+    assert.equal(ideasNote(q), null, q);
+  }
+  assert.doesNotMatch(PERSONA, /or ask what they could make, look in the book first/, 'idea requests are not sent to the recipe book alone');
 });
 
 test('Gordy puts shopping items on the list asked for, main by default', async () => {
