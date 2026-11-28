@@ -2,6 +2,12 @@
 
 Every release, newest first. The full notes for each one are on its [GitHub release page](https://github.com/Spacegoose02/Nighttime-Ninja/releases).
 
+## [0.22.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.22.0) - 2026-11-28
+
+Chef Gordy's shopping-trip ideas now show up when you ask.
+
+- **Pantry and shopping-trip ideas, every time:** asking "what can I cook tonight with what I have?" now gets both groups, pantry dishes and new dishes worth a shopping trip. Say "only what I have", "nothing to buy" or "use up" to get pantry dishes only.
+
 ## [0.21.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.21.0) - 2026-11-28
 
 Chef Gordy plans around your pantry and your shopping lists.
