@@ -12,9 +12,11 @@ export const GORDY: ChatPersona = {
   name: 'Gordy Scavengé',
   avatar: '/avatars/gordy-scavenge.png',
   emoji: '👨‍🍳',
-  intro: "Well hey there, sugar, come on in! I'm Gordy Scavengé. Pull up a stool and tell me what you're craving. Southern comfort food, a perfect steak, Virginia-style Mexican, homemade rolls and biscuits, sweet tea or lemonade, that's my home turf, but I'll help with anything from the kitchen. I can see what's in your pantry, too.",
+  intro: "Well hey there, sugar, come on in! I'm Gordy Scavengé. Pull up a stool and tell me what you're craving. Southern comfort food, a perfect steak, Virginia-style Mexican, homemade rolls and biscuits, sweet tea or lemonade, that's my home turf, but I'll help with anything from the kitchen. I can see what's in your pantry, too, and I'll point you to new dishes worth a trip to the store.",
   starters: [
+    "What's for dinner? Some ideas from my pantry and some worth shopping for",
     'What can I cook tonight with what I have?',
+    'Inspire me with something new to cook this week',
     'What should I use up first?',
     "Hardee's-style buttermilk biscuits",
     'Texas Roadhouse rolls with honey cinnamon butter',
