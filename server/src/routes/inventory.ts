@@ -109,6 +109,35 @@ export function inventoryRoutes(app: FastifyInstance, db: DatabaseSync): void {
     return (db.prepare(`SELECT * FROM items WHERE ${where.join(' AND ')} ORDER BY name COLLATE NOCASE`).all(...args) as Row[]).map((r) => shape(r, shopping));
   });
 
+  // Everything the home has or has had, for the type-ahead when adding a pantry item or a shopping list line:
+  // what's in the pantry now (empty shelves too), what was bought before, and pantry items since deleted.
+  // One row per name, the pantry's version first since it knows the most.
+  app.get('/api/homes/:homeId/item-suggestions', async (req) => {
+    const ctx = homeCtx(db, req);
+    const out = new Map<string, Row>();
+    const put = (r: Row) => { const k = (r.name as string).trim().toLowerCase(); if (k && !out.has(k)) out.set(k, r); };
+    for (const r of db.prepare('SELECT * FROM items WHERE home_id = ? ORDER BY updated_at DESC').all(ctx.homeId) as Row[]) {
+      put({
+        name: r.name, source: 'pantry', itemId: r.id, quantity: r.quantity, unit: r.unit, category: r.category, location: r.location,
+        icon: r.icon, lowThreshold: r.low_threshold, barcode: r.barcode, timesBought: 0,
+      });
+    }
+    const bought = db.prepare(`SELECT name, category, times_bought, last_bought_at FROM shopping_history
+      WHERE home_id = ? ORDER BY times_bought DESC, last_bought_at DESC LIMIT 1000`).all(ctx.homeId) as Row[];
+    for (const r of bought) {
+      const k = (r.name as string).trim().toLowerCase();
+      const have = out.get(k);
+      if (have) have.timesBought = r.times_bought;
+      else put({ name: r.name, source: 'bought', category: r.category, unit: null, timesBought: r.times_bought });
+    }
+    // Pantry items that were deleted still have their history; the newest line has the unit they were kept in.
+    // (SQLite takes the bare unit column from the row MAX(id) picked.)
+    const gone = db.prepare(`SELECT item_name AS name, unit, MAX(id) AS last FROM inventory_history
+      WHERE home_id = ? GROUP BY item_name COLLATE NOCASE ORDER BY last DESC LIMIT 1000`).all(ctx.homeId) as Row[];
+    for (const r of gone) put({ name: r.name, source: 'gone', category: guessItem(r.name as string).category, unit: r.unit, timesBought: 0 });
+    return [...out.values()];
+  });
+
   app.post('/api/homes/:homeId/items', { schema: body(ITEM) }, async (req) => {
     const ctx = homeCtx(db, req);
     const b = (req.body ?? {}) as Row;

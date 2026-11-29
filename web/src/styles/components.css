@@ -143,3 +143,13 @@ button.danger-fill { background: var(--danger); color: #fff; border-color: trans
 .request { align-items: center; flex-wrap: nowrap; }
 .request-icon { font-size: 2rem; line-height: 1; width: 44px; text-align: center; flex: none; }
 @media (max-width: 480px) { .request { flex-wrap: wrap; } .request > div { flex-basis: calc(100% - 60px); } }
+
+/* Type-ahead of items the home has or had, under a name box. */
+.suggest { position: relative; display: block; flex: 1; min-width: 0; }
+.suggest > input { width: 100%; }
+.suggest-list { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; gap: 2px;
+  max-height: 320px; overflow-y: auto; padding: var(--space-1); background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-s); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); font-weight: normal; }
+.suggest-list .command-item { min-height: 52px; padding-block: var(--space-1); }
+.suggest-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.suggest-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }

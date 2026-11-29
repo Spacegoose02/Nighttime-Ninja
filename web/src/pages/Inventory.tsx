@@ -4,7 +4,8 @@ import { Modal } from '../components/Dialog.tsx';
 import { BarcodeScanner } from '../components/BarcodeScanner.tsx';
 import { StockTake } from '../components/StockTake.tsx';
 import { dollars } from '../components/Spending.tsx';
-import { api, fileToDataUrl, freezerMonths, tileState, type Item } from '../api.ts';
+import { api, fileToDataUrl, freezerMonths, tileState, type Item, type PastItem } from '../api.ts';
+import { ItemSuggest } from '../components/ItemSuggest.tsx';
 import { useApp, useLoad } from '../state.tsx';
 import { useListPicker } from '../components/ListPicker.tsx';
 import { IconPicker } from '../components/IconPicker.tsx';
@@ -90,8 +91,10 @@ function LabelSelect({ label, value, options: list, onChange, placeholder, empty
 /** What a barcode lookup knows about a new item, used to fill in the form. */
 export type ItemDraft = Partial<Pick<Item, 'name' | 'barcode' | 'photo' | 'category'>>;
 
-export function ItemEditor({ item, draft, labels, canAdd, onClose }: {
+export function ItemEditor({ item, draft, labels, canAdd, onClose, onOpenExisting }: {
   item: Item | null; draft?: ItemDraft; labels: Labels; canAdd: boolean; onClose: (changed: boolean) => void;
+  /** Picking something already in the pantry from the name suggestions opens it instead of adding a second one. */
+  onOpenExisting?: (itemId: string) => boolean;
 }) {
   const { base, toast, me } = useApp();
   const { pick, picker } = useListPicker();
@@ -105,6 +108,17 @@ export function ItemEditor({ item, draft, labels, canAdd, onClose }: {
   const scanned = useCallback((code: string) => { setScanning(false); setF((cur) => ({ ...cur, barcode: code })); }, []);
   const [showThreshold, setShowThreshold] = useState(item?.lowThreshold != null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  // What the home has or has had, offered while typing a new item's name.
+  const [past] = useLoad<PastItem[]>(item ? null : `${base}/item-suggestions`);
+  function fillFrom(s: PastItem) {
+    if (s.source === 'pantry' && s.itemId && onOpenExisting?.(s.itemId)) return;
+    setF((cur) => ({
+      ...cur, name: s.name, unit: s.unit ?? cur.unit, category: s.source === 'gone' ? cur.category : s.category, location: s.location ?? cur.location,
+      icon: s.icon ?? cur.icon, barcode: s.barcode ?? cur.barcode,
+      lowThreshold: s.lowThreshold == null ? cur.lowThreshold : String(s.lowThreshold),
+    }));
+    if (s.lowThreshold != null) setShowThreshold(true);
+  }
 
   async function save() {
     const body = {
@@ -142,7 +156,12 @@ export function ItemEditor({ item, draft, labels, canAdd, onClose }: {
         <div className="tile" style={{ minHeight: 0, width: 96, cursor: 'default' }}><ItemArt item={{ ...f, name: f.name }} /></div>
         <h2 style={{ flex: 1 }}>{item ? item.name : 'Add to pantry'}</h2>
       </div>
-      <label className="field">Name<input value={f.name} onChange={set('name')} autoFocus={!item} /></label>
+      {item ? <label className="field">Name<input value={f.name} onChange={set('name')} /></label> : (
+        <label className="field" htmlFor="new-item-name">Name
+          <ItemSuggest value={f.name} onChange={(name) => setF((cur) => ({ ...cur, name }))} onPick={fillFrom} items={past}
+            inputProps={{ id: 'new-item-name', autoFocus: true, placeholder: 'Start typing, e.g. milk' }} />
+        </label>
+      )}
       <div className="row">
         <button className="icon" onClick={() => bump(-1)} aria-label="One less">−</button>
         <label className="field" style={{ flex: 1 }}>Amount<input inputMode="decimal" value={f.quantity} onChange={set('quantity')} /></label>
@@ -324,7 +343,10 @@ export function Inventory() {
       )}
       {stockTake && <StockTake onClose={(changed) => { setStockTake(false); if (changed) void reload(); }} />}
 
-      {editing && <ItemEditor item={editing === 'new' || 'draft' in editing ? null : editing} draft={editing !== 'new' && 'draft' in editing ? editing.draft : undefined} labels={labels} canAdd={home?.role === 'manager'} onClose={(changed) => { setEditing(null); if (changed) void reload(); }} />}
+      {editing && <ItemEditor key={editing === 'new' || 'draft' in editing ? 'new' : editing.id} item={editing === 'new' || 'draft' in editing ? null : editing}
+        draft={editing !== 'new' && 'draft' in editing ? editing.draft : undefined} labels={labels} canAdd={home?.role === 'manager'}
+        onClose={(changed) => { setEditing(null); if (changed) void reload(); }}
+        onOpenExisting={(id) => { const it = items?.find((i) => i.id === id); if (it) setEditing(it); return !!it; }} />}
     </div>
   );
 }
