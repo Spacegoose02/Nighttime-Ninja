@@ -8,6 +8,7 @@ import { HttpError, localDate, num, str } from '../util.ts';
 import type { Ingredient } from '../../../shared/recipe.ts';
 import { checkIngredients, saveRecipe, stockIndex } from './recipes.ts';
 import { addShoppingItem } from './shopping.ts';
+import { listAdded } from '../push.ts';
 import { homeEaters, homeTools } from './homes.ts';
 import { toolsForPrompt } from '../../../shared/equipment.ts';
 import { dietsForPrompt } from '../../../shared/diets.ts';
@@ -214,6 +215,7 @@ export function mixologistRoutes(app: FastifyInstance, db: DatabaseSync): void {
           const added = items.map((i) => addShoppingItem(db, ctx.homeId, {
             name: str(i.name, 120) ?? '', quantity: num(i.quantity), unit: str(i.unit, 20), note: forDrink ? `for ${forDrink}` : 'from Rocco',
           }, userId));
+          listAdded(db, ctx.homeId, userId, added);
           for (const a of added) actions.push({ type: 'shopping', label: `Added ${a.name} to the shopping list` });
           return `Added to the shopping list: ${added.map((a) => a.name).join(', ')}`;
         }

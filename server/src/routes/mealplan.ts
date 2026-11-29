@@ -6,6 +6,7 @@ import { config } from '../config.ts';
 import { HttpError, localDate, newId, num, str } from '../util.ts';
 import { checkIngredients, loadRecipe, stockIndex } from './recipes.ts';
 import { addShoppingItem, listFor } from './shopping.ts';
+import { listAdded } from '../push.ts';
 import { body, date, flag, number, text } from '../schemas.ts';
 import { matchKey } from '../../../shared/recipe.ts';
 import { convert } from '../../../shared/units.ts';
@@ -155,6 +156,7 @@ export function mealPlanRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const listId = listFor(db, ctx.homeId, (req.body as Row | null)?.listId);
     const open = db.prepare('SELECT * FROM shopping_items WHERE list_id = ? AND checked = 0').all(listId) as Row[];
     let count = 0;
+    const added: Row[] = [];
     tx(db, () => {
       for (const n of needs.values()) {
         const onList = open.find((o) => (o.name as string).toLowerCase() === n.name.toLowerCase()) ?? open.find((o) => matchKey(o.name as string) === matchKey(n.name));
@@ -167,10 +169,11 @@ export function mealPlanRoutes(app: FastifyInstance, db: DatabaseSync): void {
           quantity = Math.round((quantity - have) * 100) / 100;
           if (quantity <= 0) continue;
         }
-        addShoppingItem(db, ctx.homeId, { name: (onList?.name as string | undefined) ?? n.name, quantity, unit: n.unit, note: `for ${n.titles.join(', ')}`, listId }, ctx.user?.id ?? null);
+        added.push(addShoppingItem(db, ctx.homeId, { name: (onList?.name as string | undefined) ?? n.name, quantity, unit: n.unit, note: `for ${n.titles.join(', ')}`, listId }, ctx.user?.id ?? null));
         count++;
       }
     });
+    listAdded(db, ctx.homeId, ctx.user?.id ?? null, added);
     return { added: count, meals: meals.length };
   });
 

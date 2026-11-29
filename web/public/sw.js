@@ -87,6 +87,8 @@ self.addEventListener('push', (event) => {
     badge: '/icon-192.png',
     data: { url: data.url || '/' },
     tag: data.url || 'nn',
+    // A newer one replaces the last with the same tag; still buzz, or a second batch of list news would go unnoticed.
+    renotify: true,
   }));
 });
 

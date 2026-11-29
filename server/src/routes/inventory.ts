@@ -6,6 +6,7 @@ import { HttpError, localDate, newId, num, requireStr, str } from '../util.ts';
 import { guessItem } from '../../../shared/catalog.ts';
 import { matchKey } from '../../../shared/recipe.ts';
 import { addShoppingItem } from './shopping.ts';
+import { listAdded } from '../push.ts';
 import { useLabel } from './homes.ts';
 import { body, flag, list, number, text } from '../schemas.ts';
 import { publicFetch } from '../security.ts';
@@ -230,9 +231,11 @@ export function inventoryRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const ctx = homeCtx(db, req);
     const item = db.prepare('SELECT * FROM items WHERE id = ? AND home_id = ?').get((req.params as { itemId: string }).itemId, ctx.homeId) as Row | undefined;
     if (!item) throw new HttpError(404, 'Item not found');
-    return addShoppingItem(db, ctx.homeId, {
+    const added = addShoppingItem(db, ctx.homeId, {
       name: item.name as string, category: item.category as string, unit: item.unit as string | null, listId: str((req.body as Row | null)?.listId, 64),
     }, ctx.user?.id ?? null);
+    listAdded(db, ctx.homeId, ctx.user?.id ?? null, [added]);
+    return added;
   });
 
   // Puts back the pantry changes behind these history rows (e.g. everything one "I cooked this" took out).
