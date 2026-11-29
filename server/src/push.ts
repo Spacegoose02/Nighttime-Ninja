@@ -1,7 +1,7 @@
 // Reminders on your phone or computer, sent with Web Push: food about to expire, tomorrow's dinner,
 // and things other people put on the shopping list. Works in browsers and installed web apps; the
 // Android app's WebView can't receive them yet.
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import type { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
 import { getSetting, requireUser, setSetting } from './auth.ts';
