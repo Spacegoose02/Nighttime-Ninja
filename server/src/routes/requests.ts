@@ -9,7 +9,7 @@ import { HttpError, newId, num, str } from '../util.ts';
 import { body, number, text } from '../schemas.ts';
 import { guessItem } from '../../../shared/catalog.ts';
 import { addShoppingItem, listFor } from './shopping.ts';
-import { requestAdded } from '../push.ts';
+import { listAdded, requestAdded } from '../push.ts';
 
 export interface ShoppingRequest {
   id: string; name: string; icon: string; note: string | null; requestedBy: string | null; source: string; externalId: string | null;
@@ -103,6 +103,7 @@ export function requestRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const name = str(b.name, 120) ?? (r.name as string);
     const note = r.requested_by ? `Asked for by ${r.requested_by as string}` : null;
     const item = addShoppingItem(db, ctx.homeId, { name, quantity: num(b.quantity), unit: str(b.unit, 20), note, listId }, ctx.user.id);
+    listAdded(db, ctx.homeId, ctx.user.id, [item]);
     const listName = (db.prepare('SELECT name FROM shopping_lists WHERE id = ?').get(listId) as Row).name as string;
     db.prepare("UPDATE shopping_requests SET status = 'approved', list_id = ?, list_name = ?, item_id = ?, decided_by = ?, decided_at = datetime('now') WHERE id = ?")
       .run(listId, listName, item.id as string, ctx.user.id, r.id as string);

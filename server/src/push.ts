@@ -18,7 +18,7 @@ const KINDS = ['expiring', 'plan', 'list'] as const;
 /** Morning heads-up about food going off, and the evening one about tomorrow's meals, in the server's time zone (TZ). */
 const MORNING = 9;
 const EVENING = 17;
-/** Several things added in a row make one reminder, not one each. */
+/** Kid requests arriving in a row make one reminder, not one each. */
 const LIST_QUIET_MINUTES = 20;
 
 /** The server's VAPID keys, made the first time they're needed and kept in the database. */
@@ -119,22 +119,67 @@ export async function sendDue(db: DatabaseSync, now = new Date()): Promise<numbe
 }
 
 /**
- * Tells the rest of the home what someone just put on the shopping list, unless they heard about it a moment ago.
- * listName names the list when the home has more than one.
+ * How long news of things put on the shopping list waits. Adds are gathered until the list has sat still for a
+ * moment, so a burst of ten things is one notification naming all ten, and nobody waits longer than maxWaitMs.
  */
-export async function listAdded(db: DatabaseSync, homeId: string, byUserId: string | null, names: string[], listName: string | null = null): Promise<void> {
-  if (!names.length || !byUserId) return;
+export const listNews = { settleMs: 2 * 60_000, maxWaitMs: 10 * 60_000 };
+
+interface ListBatch { db: DatabaseSync; homeId: string; byUserId: string; listId: string; ids: string[]; first: number; timer?: ReturnType<typeof setTimeout> }
+const listBatches = new Map<string, ListBatch>();
+
+/**
+ * Tells the rest of the home what someone just put on the shopping list (never the person who did it).
+ * Pass the lines addShoppingItem returned; they're grouped by who added them and which list they're on.
+ */
+export function listAdded(db: DatabaseSync, homeId: string, byUserId: string | null, items: readonly { id?: unknown; listId?: unknown }[]): void {
+  if (!byUserId) return;
+  for (const item of items) {
+    if (typeof item.id !== 'string' || typeof item.listId !== 'string') continue;
+    const key = `${homeId}\n${byUserId}\n${item.listId}`;
+    let b = listBatches.get(key);
+    if (!b) { b = { db, homeId, byUserId, listId: item.listId, ids: [], first: Date.now() }; listBatches.set(key, b); }
+    if (!b.ids.includes(item.id)) b.ids.push(item.id);
+    clearTimeout(b.timer);
+    const wait = Math.max(0, Math.min(listNews.settleMs, b.first + listNews.maxWaitMs - Date.now()));
+    b.timer = setTimeout(() => { void sendListBatch(key).catch(() => {}); }, wait);
+    b.timer.unref();
+  }
+}
+
+/** Sends every gathered batch now (on shutdown, and in tests). */
+export async function flushListNews(): Promise<void> {
+  for (const key of [...listBatches.keys()]) await sendListBatch(key).catch(() => {});
+}
+
+async function sendListBatch(key: string): Promise<void> {
+  const b = listBatches.get(key);
+  if (!b) return;
+  listBatches.delete(key);
+  clearTimeout(b.timer);
+  const { db, homeId, byUserId, listId } = b;
+  // Only what's still to buy: a typo deleted or a line already ticked off in the meantime isn't news.
+  const rows = db.prepare(`SELECT id, name FROM shopping_items WHERE home_id = ? AND checked = 0 AND id IN (${b.ids.map(() => '?').join(', ')})`)
+    .all(homeId, ...b.ids) as Row[];
+  const byId = new Map(rows.map((r) => [r.id as string, r.name as string]));
+  const names: string[] = [];
+  for (const id of b.ids) {
+    const name = byId.get(id);
+    if (name && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
+  }
+  if (!names.length) return;
   const by = db.prepare('SELECT name FROM users WHERE id = ?').get(byUserId) as Row | undefined;
+  const lists = Number((db.prepare('SELECT COUNT(*) AS n FROM shopping_lists WHERE home_id = ?').get(homeId) as Row).n);
+  const listName = lists > 1 ? (db.prepare('SELECT name FROM shopping_lists WHERE id = ?').get(listId) as Row | undefined)?.name as string | undefined : undefined;
   const others = db.prepare(`SELECT DISTINCT m.user_id FROM home_members m JOIN push_subscriptions p ON p.user_id = m.user_id
     WHERE m.home_id = ? AND m.user_id != ?`).all(homeId, byUserId) as Row[];
   for (const o of others) {
     const userId = o.user_id as string;
     if (!reminderPrefs(db, userId).list) continue;
-    const key = `list:${userId}:${homeId}`;
-    const last = db.prepare('SELECT sent_at FROM reminders_sent WHERE key = ?').get(key) as Row | undefined;
-    if (last && Date.parse(`${last.sent_at}Z`) > Date.now() - LIST_QUIET_MINUTES * 60_000) continue;
-    db.prepare("INSERT INTO reminders_sent (key, sent_at) VALUES (?, datetime('now')) ON CONFLICT(key) DO UPDATE SET sent_at = excluded.sent_at").run(key);
-    await sendTo(db, userId, { title: `${by?.name ?? 'Someone'} added to ${listName ?? 'the list'}`, body: list(names), url: '/shopping' });
+    await sendTo(db, userId, {
+      title: `${by?.name ?? 'Someone'} added ${names.length === 1 ? names[0] : `${names.length} things`} to ${listName ?? 'the list'}`,
+      body: names.length === 1 ? 'Tap to see the shopping list.' : list(names, 6),
+      url: '/shopping',
+    });
   }
 }
 

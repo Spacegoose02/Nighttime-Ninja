@@ -12,6 +12,7 @@ import { dietClashes } from '../../../shared/diets.ts';
 import { missingTools } from '../../../shared/equipment.ts';
 import { body, flag, list, number, text } from '../schemas.ts';
 import { addShoppingItem } from './shopping.ts';
+import { listAdded } from '../push.ts';
 import { latestPurchases, recipeCost } from '../cost.ts';
 
 /** Things nobody tracks in inventory. */
@@ -373,6 +374,7 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
       name: i.name, quantity: i.quantity == null ? null : Math.round(i.quantity * factor * 100) / 100, unit: i.unit, note: `for ${full.title}`,
       listId: str(b.listId, 64),
     }, ctx.user?.id ?? null));
+    listAdded(db, ctx.homeId, ctx.user?.id ?? null, added);
     return { added };
   });
 

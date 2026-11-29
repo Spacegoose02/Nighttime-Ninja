@@ -23,7 +23,7 @@ process.env.ALLOW_PRIVATE_FETCH = 'true';
 const { openMemoryDb } = await import('./db.ts');
 const { buildApp } = await import('./app.ts');
 const { createUser } = await import('./auth.ts');
-const { dueReminders, listAdded, sendDue } = await import('./push.ts');
+const { dueReminders, flushListNews, listNews, sendDue } = await import('./push.ts');
 
 test.after(() => fake.close());
 
@@ -102,7 +102,7 @@ test('morning and evening reminders, each sent once', async () => {
   assert.equal((await call('GET', '/api/push')).body.devices, 0);
 });
 
-test('tells the rest of the home what was added to the list, not too often', async () => {
+test('tells the rest of the home what was added to the list, a burst at a time', async () => {
   const { db, call, base, homeId, me, addDevice } = await setup();
   const other = createUser(db, { name: 'Sam' });
   db.prepare("INSERT INTO home_members (home_id, user_id, role) VALUES (?, ?, 'member')").run(homeId, other.id);
@@ -110,12 +110,40 @@ test('tells the rest of the home what was added to the list, not too often', asy
   addDevice(me, 'me');
   got.length = 0;
   await call('POST', `${base}/shopping`, { text: 'milk, eggs' });
-  await new Promise((r) => setTimeout(r, 200));
-  assert.deepEqual(got.map((g) => g.path), ['/sam'], 'only the others hear about it');
-  await listAdded(db, homeId, me, ['bread']);
-  assert.equal(got.length, 1, 'a second add right after stays quiet');
+  await call('POST', `${base}/shopping`, { name: 'bread' });
+  const typo = (await call('POST', `${base}/shopping`, { name: 'bred' })).body;
+  await call('DELETE', `${base}/shopping/${typo.id}`);
+  assert.equal(got.length, 0, 'waits for the list to settle');
+  await flushListNews();
+  assert.deepEqual(got.map((g) => g.path), ['/sam'], 'one notification, and only the others hear about it');
+
+  // From elsewhere in the app too: a pantry item that ran out.
+  const item = (await call('POST', `${base}/items`, { name: 'Butter', quantity: 1 })).body;
+  await call('POST', `${base}/items/${item.id}/to-shopping`, {});
+  await flushListNews();
+  assert.equal(got.length, 2, 'a later add is news again');
+
   db.prepare("UPDATE users SET reminders = '{\"list\":false}' WHERE id = ?").run(other.id);
-  db.prepare('DELETE FROM reminders_sent').run();
-  await listAdded(db, homeId, me, ['bread']);
-  assert.equal(got.length, 1, 'turned off');
+  await call('POST', `${base}/shopping`, { name: 'jam' });
+  await flushListNews();
+  assert.equal(got.length, 2, 'turned off');
+});
+
+test('list news goes out by itself once the list sits still', async () => {
+  const { db, call, base, homeId, addDevice } = await setup();
+  const other = createUser(db, { name: 'Sam' });
+  db.prepare("INSERT INTO home_members (home_id, user_id, role) VALUES (?, ?, 'member')").run(homeId, other.id);
+  addDevice(other.id, 'sam-timer');
+  const saved = { ...listNews };
+  listNews.settleMs = 50;
+  try {
+    got.length = 0;
+    await call('POST', `${base}/shopping`, { name: 'apples' });
+    await new Promise((r) => setTimeout(r, 30));
+    await call('POST', `${base}/shopping`, { name: 'pears' });
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(got.length, 0, 'still adding, so still waiting');
+    await new Promise((r) => setTimeout(r, 150));
+    assert.deepEqual(got.map((g) => g.path), ['/sam-timer']);
+  } finally { Object.assign(listNews, saved); }
 });

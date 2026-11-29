@@ -1,7 +1,7 @@
 import { config } from './config.ts';
 import { openDb } from './db.ts';
 import { buildApp } from './app.ts';
-import { startReminders } from './push.ts';
+import { flushListNews, startReminders } from './push.ts';
 import { startBackups } from './backup.ts';
 import { startCalendarSync } from './gcal.ts';
 
@@ -18,6 +18,8 @@ if (!config.google) app.log.info('Google sign-in is off (set GOOGLE_CLIENT_ID an
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {
     await app.close();
+    // Shopping-list news still waiting for the list to settle goes out now rather than being lost.
+    await flushListNews();
     db.close();
     process.exit(0);
   });

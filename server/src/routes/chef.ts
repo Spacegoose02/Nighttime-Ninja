@@ -8,6 +8,7 @@ import { HttpError, num, parseJson, str } from '../util.ts';
 import type { Ingredient } from '../../../shared/recipe.ts';
 import { checkIngredients, loadRecipe, saveRecipe, stockIndex } from './recipes.ts';
 import { addShoppingItem, mainList } from './shopping.ts';
+import { listAdded } from '../push.ts';
 import { ask, keepAlive, limitAi, textOf, requireAi } from '../claude.ts';
 import { stockForPrompt } from './mixologist.ts';
 import { existingRecipeId, runChat, TOOL_RULES, type ChatAction } from './aichat.ts';
@@ -337,6 +338,7 @@ export function addToShoppingList(db: DatabaseSync, homeId: string, input: Row, 
     name: str(i.name, 120)!, quantity: num(i.quantity), unit: str(i.unit, 20), note: forRecipe ? `for ${forRecipe}` : 'from Gordy', listId: list.id,
   }, userId));
   if (!added.length) throw new Error('Name at least one item to add.');
+  listAdded(db, homeId, userId, added);
   const where = lists.length > 1 ? `the ${list.name} list` : 'the shopping list';
   for (const a of added) actions.push({ type: 'shopping', label: `Added ${a.name} to ${where}` });
   return `Added to ${where}: ${added.map((a) => a.name).join(', ')}`;

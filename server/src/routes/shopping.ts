@@ -55,12 +55,6 @@ export function listFor(db: DatabaseSync, homeId: string, listId: unknown): stri
 }
 
 /** The list's name for a notification, or null for Main when it's the only list (so it just says "the list"). */
-function listLabel(db: DatabaseSync, homeId: string, listId: string): string | null {
-  const count = Number((db.prepare('SELECT COUNT(*) AS n FROM shopping_lists WHERE home_id = ?').get(homeId) as Row).n);
-  if (count < 2) return null;
-  return (findList(db, homeId, listId)?.name as string | undefined) ?? null;
-}
-
 /** A price in dollars and cents, or null for blank, negative or silly amounts. */
 const money = (v: unknown) => { const n = num(v); return n != null && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null; };
 
@@ -218,7 +212,7 @@ export function shoppingRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const listId = listFor(db, ctx.homeId, b.listId);
     const lines = typeof b.text === 'string' ? b.text.split(/\r?\n|,(?![^(]*\))/).map((s) => s.trim()).filter(Boolean) : [];
     const tell = (added: Row[]) => {
-      void listAdded(db, ctx.homeId, ctx.user?.id ?? null, added.map((a) => a.name as string), listLabel(db, ctx.homeId, listId)).catch(() => {});
+      listAdded(db, ctx.homeId, ctx.user?.id ?? null, added);
       return added;
     };
     if (lines.length) {

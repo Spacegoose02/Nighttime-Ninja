@@ -7,7 +7,7 @@ interface PushInfo { publicKey: string; prefs: { expiring: boolean; plan: boolea
 const KINDS = [
   { key: 'expiring', label: 'Food about to expire', when: 'mornings' },
   { key: 'plan', label: "Tomorrow's meals", when: 'late afternoon, so there\'s time to thaw' },
-  { key: 'list', label: 'Things others add to the shopping list', when: 'as it happens' },
+  { key: 'list', label: 'Things others add to the shopping list', when: 'a couple of minutes after they finish adding' },
 ] as const;
 
 const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
