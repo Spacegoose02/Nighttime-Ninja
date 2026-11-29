@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, useDialogs } from '../components/Dialog.tsx';
-import { api, type HomeDetail, type ShoppingItem, type ShoppingList } from '../api.ts';
+import { api, type HomeDetail, type PastItem, type ShoppingItem, type ShoppingList } from '../api.ts';
+import { ItemSuggest } from '../components/ItemSuggest.tsx';
+import { parseIngredient } from '../../../shared/recipe.ts';
 import { rememberList } from '../components/ListPicker.tsx';
 import { useApp, useLoad } from '../state.tsx';
 import { useUrlState } from '../urlState.ts';
@@ -15,6 +17,20 @@ import { Requests, useWaitingRequests } from '../components/Requests.tsx';
 
 interface Suggestion { name: string; category: string; timesBought: number }
 interface Layout { name: string; categories: string[] }
+
+/**
+ * Splits quick-add text into what's before the line being typed (earlier "milk, " lines and any "2 lb ")
+ * and the item name typed so far, so suggestions match the name and picking one keeps the rest.
+ */
+export function typingName(text: string): { before: string; name: string } {
+  const comma = text.search(/,[^,]*$/);
+  const head = comma < 0 ? '' : text.slice(0, comma + 1);
+  const line = text.slice(head.length);
+  const name = parseIngredient(line).name.trim();
+  const at = name ? line.toLowerCase().lastIndexOf(name.toLowerCase()) : -1;
+  if (at < 0) return { before: head + (name ? '' : line), name: name ? line.trim() : '' };
+  return { before: head + line.slice(0, at), name: line.slice(at) };
+}
 
 /** Set the order a store's aisles come in, so the list can be walked top to bottom. */
 function LayoutEditor({ layout, all, onSave, onDelete, onClose }: {
@@ -124,6 +140,7 @@ export function Shopping() {
   const [waitingRequests, recountRequests] = useWaitingRequests();
   const [history] = useLoad<ShoppingItem[]>(tab === 'history' ? `${base}/shopping/history` : null, [tab]);
   const [text, setText] = useState('');
+  const [past] = useLoad<PastItem[]>(`${base}/item-suggestions`);
   const stockKey = `nn-stock-${homeId}`;
   const [stock, setStockState] = useState(() => { try { return localStorage.getItem(stockKey) !== 'off'; } catch { return true; } });
   const setStock = (on: boolean) => { setStockState(on); try { localStorage.setItem(stockKey, on ? 'on' : 'off'); } catch { /* private mode */ } };
@@ -316,7 +333,14 @@ export function Shopping() {
           </div>
           {moving && lists && <MoveTo item={moving} lists={lists} onPick={(l) => void move(moving, l)} onClose={() => setMoving(null)} />}
           <form className="row quick-add" onSubmit={(e) => { e.preventDefault(); void add(text); }}>
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={many && current ? t('Add to {name}: “2 lb chicken, milk”', { name: current.name }) : t('Quick add: “2 lb chicken, milk, 3 avocados”')} style={{ flex: 1 }} aria-label={current ? t('Add to {name}', { name: current.name }) : t('Quick add')} />
+            <ItemSuggest value={text} onChange={setText} items={past} query={typingName(text).name}
+              // Already on this list and not yet bought: no need to offer it again.
+              skip={(name) => (items ?? []).some((i) => !i.checked && i.name.toLowerCase() === name.toLowerCase())}
+              onPick={(s) => { const { before } = typingName(text); void add(before + s.name); }}
+              inputProps={{
+                placeholder: many && current ? t('Add to {name}: “2 lb chicken, milk”', { name: current.name }) : t('Quick add: “2 lb chicken, milk, 3 avocados”'),
+                'aria-label': current ? t('Add to {name}', { name: current.name }) : t('Quick add'),
+              }} />
             <button className="primary" disabled={!text.trim()}>{t('Add')}</button>
           </form>
           {(layout || !stock) && (

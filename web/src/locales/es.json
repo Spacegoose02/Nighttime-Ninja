@@ -185,5 +185,10 @@
   "Server": "Servidor",
   "About": "Acerca de",
   "Your name": "Tu nombre",
-  "Email": "Correo"
+  "Email": "Correo",
+  "In the pantry: {amount}": "En la despensa: {amount}",
+  "Out of stock": "Agotado",
+  "Bought {n}× before": "Comprado {n}× antes",
+  "Had it before": "Lo tenías antes",
+  "Items you have or had": "Cosas que tienes o tuviste"
 }
