@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from './state.tsx';
 import { RaccoonAvatar } from './components/Raccoon.tsx';
 import { Login } from './pages/Login.tsx';
@@ -16,6 +16,7 @@ import { TimerBar } from './components/Timers.tsx';
 import { Icon, type IconName } from './components/Icon.tsx';
 import { CommandBar } from './components/CommandBar.tsx';
 import { t } from './i18n.ts';
+import { hasRememberedShare } from './share.ts';
 
 // The bigger, less-visited pages load the first time they're opened, so the app starts faster on tablets.
 const RecipeEdit = lazy(() => import('./pages/RecipeEdit.tsx').then((m) => ({ default: m.RecipeEdit })));
@@ -128,6 +129,12 @@ export function App() {
   const openSearch = useCallback(() => setSearch(true), []);
   useSearchShortcut(openSearch);
   const nav = NAV.filter((n) => !(home?.hiddenPages ?? []).includes(n.to));
+  const go = useNavigate();
+
+  // A recipe shared from the phone before signing in: once in, carry on to the import page with it.
+  useEffect(() => {
+    if (me && home && loc.pathname !== '/recipes/import' && hasRememberedShare()) go('/recipes/import', { replace: true });
+  }, [me, home, loc.pathname, go]);
 
   // Shared recipes are readable without signing in.
   if (loc.pathname.startsWith('/r/')) {
