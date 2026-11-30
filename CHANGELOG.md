@@ -2,7 +2,20 @@
 
 Every release, newest first. The full notes for each one are on its [GitHub release page](https://github.com/Spacegoose02/Nighttime-Ninja/releases).
 
-## [0.22.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.22.0) - 2026-11-28
+## [0.24.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.24.0) - 2026-11-30
+
+Shopping list alerts you can rely on, item suggestions while you add, and everything from 0.23.0 and 0.22.0.
+
+- **Shopping list alerts:** when someone else adds to a list, you get one notification a couple of minutes after they finish (e.g. "Sam added 5 things to Costco") instead of only the first item. Adds from recipes, the meal plan, the pantry, Gordy, Rocco and approved kid requests now count too, and items removed before it goes out are left out.
+- **Item suggestions:** typing an item name in Add to pantry or the shopping list's quick add now shows things the home has or has had: pantry items (out-of-stock ones too), things bought before and deleted pantry items. Picking a past pantry item fills in its unit, category, place, icon, barcode and low-warning level; picking one already in the pantry opens it instead of making a duplicate. In quick add, the amount you typed is kept (`2 oat` adds "2 Oat milk").
+- **Includes 0.23.0 and 0.22.0:** neither was published as a release, so their changes, including the Chef Gordy fix, ship here.
+- **Updates:** the Docker image now runs on Node 26, and dependencies are up to date (including web-push 4).
+
+## 0.23.0 - 2026-11-29 (shipped in 0.24.0)
+
+Suggestions while you add items. Prepared but never published; its changes are listed under 0.24.0.
+
+## 0.22.0 - 2026-11-28 (shipped in 0.24.0)
 
 Chef Gordy's shopping-trip ideas now show up when you ask.
 
