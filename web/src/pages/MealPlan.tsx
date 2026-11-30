@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Modal } from '../components/Dialog.tsx';
 import { PrepSession } from '../components/PrepSession.tsx';
-import { api, type HomeDetail, type Meal, type RecipeSummary } from '../api.ts';
+import { api, type HomeDetail, type Meal, type Nutrients, type RecipeSummary } from '../api.ts';
 import { useApp, useLoad } from '../state.tsx';
 import { useListPicker } from '../components/ListPicker.tsx';
 import { useUrlState } from '../urlState.ts';
@@ -11,6 +11,21 @@ import { Icon } from '../components/Icon.tsx';
 import { dollars } from '../components/Spending.tsx';
 
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+/** One serving of each planned meal that has nutrition, added up. */
+export function nutritionTotals(meals: Meal[]): { total: Nutrients; counted: number; of: number } {
+  const total: Nutrients = { calories: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0, sugarG: 0, sodiumMg: 0 };
+  let counted = 0;
+  for (const m of meals) {
+    if (!m.nutrition) continue;
+    counted++;
+    for (const k of Object.keys(total) as (keyof Nutrients)[]) total[k] += m.nutrition[k] ?? 0;
+  }
+  return { total, counted, of: meals.filter((m) => m.recipeId).length };
+}
+
+const kcal = (n: number) => `${Math.round(n).toLocaleString()} kcal`;
+const macros = (n: Nutrients, per = 1) => `${Math.round(n.proteinG / per)} g protein · ${Math.round(n.carbsG / per)} g carbs · ${Math.round(n.fatG / per)} g fat`;
 
 const dayName = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 
@@ -217,6 +232,9 @@ export function MealPlan() {
     return { total, counted, of: (meals ?? []).filter((m) => m.recipeId).length };
   })();
 
+  const weekFood = nutritionTotals(meals ?? []);
+  const daysWithFood = new Set((meals ?? []).filter((m) => m.nutrition).map((m) => m.date)).size;
+
   async function copyLastWeek() {
     const r = await api<{ copied: number }>(`${base}/mealplan/copy`, { body: { from: addDays(start, -7), to: start, days: 7 } });
     toast(r.copied ? `Copied ${r.copied} meal${r.copied === 1 ? '' : 's'} from last week` : 'Nothing new to copy from last week');
@@ -258,9 +276,16 @@ export function MealPlan() {
           This week's recipes cost about {dollars(weekCost.total)}{weekCost.counted < weekCost.of ? ` (${weekCost.counted} of ${weekCost.of} meals have prices)` : ''}, from what you last paid.
         </p>
       )}
+      {weekFood.counted > 0 && (
+        <p className="small muted" style={{ margin: 0 }} title={macros(weekFood.total)}>
+          Nutrition this week, one serving of each meal: {kcal(weekFood.total.calories)} in all, about {kcal(weekFood.total.calories / daysWithFood)} a day
+          ({macros(weekFood.total, daysWithFood)} a day){weekFood.counted < weekFood.of ? `. ${weekFood.counted} of ${weekFood.of} meals have nutrition; look it up on a recipe to add it` : ''}.
+        </p>
+      )}
       <div className="week">
         {days.map((d) => {
           const dayMeals = (meals ?? []).filter((m) => m.date === d).sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
+          const day = nutritionTotals(dayMeals);
           return (
             // biome-ignore lint/a11y/noStaticElementInteractions: dragging is a mouse shortcut; the ✎ button does the same from a keyboard.
             <div key={d} className={`card day stack${d === today ? ' today' : ''}${dropDay === d ? ' drop' : ''}`} style={{ gap: 8 }}
@@ -281,6 +306,11 @@ export function MealPlan() {
                   <button className="ghost icon" style={{ minWidth: 36, minHeight: 36 }} aria-label={`Change ${m.title}`} onClick={() => setEditing(m)}><Icon name="edit" /></button>
                 </div>
               ))}
+              {day.counted > 0 && (
+                <div className="small muted" title={`${macros(day.total)}${day.counted < day.of ? ` (${day.counted} of ${day.of} meals counted)` : ''}`}>
+                  {kcal(day.total.calories)} · {Math.round(day.total.proteinG)} g protein{day.counted < day.of ? ' +' : ''}
+                </div>
+              )}
               <button className="ghost" onClick={() => setAdding(d)}>＋ Add</button>
             </div>
           );

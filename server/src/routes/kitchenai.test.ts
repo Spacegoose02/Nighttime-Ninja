@@ -27,6 +27,20 @@ const fake = http.createServer((req, res) => {
 });
 await new Promise<void>((resolve) => fake.listen(0, '127.0.0.1', resolve));
 const port = (fake.address() as { port: number }).port;
+// A stand-in for USDA FoodData Central and Open Food Facts: knows rice, nothing else.
+const RICE = { fdcId: 169756, description: 'Rice, white, long-grain, regular, raw, enriched', foodNutrients: [
+  { nutrientNumber: '208', unitName: 'KCAL', value: 365 }, { nutrientNumber: '203', unitName: 'G', value: 7.13 },
+  { nutrientNumber: '205', unitName: 'G', value: 80 }, { nutrientNumber: '307', unitName: 'MG', value: 5 },
+], foodMeasures: [{ disseminationText: '1 cup', gramWeight: 185 }] };
+const foodDb = http.createServer((req, res) => {
+  const q = new URL(req.url!, 'http://x').searchParams;
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(req.url!.startsWith('/fdc') ? { foods: q.get('query') === 'rice' ? [RICE] : [] } : { products: [] }));
+});
+await new Promise<void>((resolve) => foodDb.listen(0, '127.0.0.1', resolve));
+const foodUrl = `http://127.0.0.1:${(foodDb.address() as { port: number }).port}`;
+process.env.FDC_API_URL = `${foodUrl}/fdc`;
+process.env.OFF_API_URL = foodUrl;
 process.env.ANTHROPIC_API_KEY = 'test-key';
 process.env.ANTHROPIC_BASE_URL = `http://127.0.0.1:${port}`;
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nn-ai-test-'));
@@ -36,7 +50,7 @@ const { openMemoryDb } = await import('../db.ts');
 const { buildApp } = await import('../app.ts');
 const { matchListItem, youTubeDetails } = await import('./kitchenai.ts');
 
-test.after(() => fake.close());
+test.after(() => { fake.close(); foodDb.close(); });
 
 async function setup() {
   const app = await buildApp(openMemoryDb(), { serveWeb: false });
@@ -86,7 +100,7 @@ test('diets reach the AI and show as recipe warnings', async () => {
   assert.match(JSON.stringify(asked.at(-1)!.system), /Cook: vegetarian, allergic to peanuts/);
 });
 
-test('reads a recipe from a photo, and estimates nutrition', async () => {
+test('reads a recipe from a photo, and looks up nutrition', async () => {
   const { call, base } = await setup();
   assert.equal((await call('POST', `${base}/recipes/from-photo`, { images: ['not an image'] })).status, 400);
   answers.push({ found: true, recipes: [{ ...recipe("Grandma's Rolls"), tags: ['Bread'] }] });
@@ -101,13 +115,34 @@ test('reads a recipe from a photo, and estimates nutrition', async () => {
   answers.push({ found: false, recipes: [] });
   assert.equal((await call('POST', `${base}/recipes/from-photo`, { images: [tiny] })).status, 422);
 
-  const { body: saved } = await call('POST', `${base}/recipes/import`, { save: true, text: 'Rice\nServes 2\nIngredients\n1 cup rice\nInstructions\nBoil.' });
-  answers.push({ calories: 342.6, proteinG: 6.4, carbsG: 74, fatG: 0.6, fiberG: 1, sugarG: 0, sodiumMg: -5 });
+  // Rice is in the food data, so no AI is asked: 1 cup = 185 g of rice, split over 2 servings.
+  const { body: saved } = await call('POST', `${base}/recipes/import`, { save: true, text: 'Rice\nServes 2\nIngredients\n1 cup rice\nPinch of salt\nInstructions\nBoil.' });
+  const before = asked.length;
   const n = await call('POST', `${base}/recipes/${saved.ids[0]}/nutrition`, {});
   assert.equal(n.status, 200, JSON.stringify(n.body));
-  assert.equal(n.body.calories, 343);
-  assert.equal(n.body.sodiumMg, 0);
-  assert.equal((await call('GET', `${base}/recipes/${saved.ids[0]}`)).body.nutrition.calories, 343);
+  assert.equal(asked.length, before, 'no AI needed');
+  assert.equal(n.body.source, 'data');
+  assert.equal(n.body.calories, Math.round(365 * 1.85 / 2));
+  assert.deepEqual(n.body.counted.map((c: { food: string; grams: number }) => [c.food, c.grams]), [[RICE.description, 185]]);
+  assert.equal((await call('GET', `${base}/recipes/${saved.ids[0]}`)).body.nutrition.calories, 338);
+
+  // The meal plan carries one serving's numbers for the day and week totals.
+  await call('POST', `${base}/mealplan`, { date: '2030-05-01', recipeId: saved.ids[0] });
+  await call('POST', `${base}/mealplan`, { date: '2030-05-01', title: 'Leftovers' });
+  const plan = (await call('GET', `${base}/mealplan?start=2030-05-01&days=1`)).body as { title: string; nutrition: { calories: number; source: string } | null }[];
+  assert.deepEqual(plan.map((p) => [p.title, p.nutrition?.calories ?? null, p.nutrition?.source ?? null]), [['Rice', 338, 'data'], ['Leftovers', null, null]]);
+
+  // The AI fills only the ingredient the databases don't know, for the whole amount.
+  const { body: mixed } = await call('POST', `${base}/recipes/import`, { save: true, text: 'Fancy Rice\nServes 2\nIngredients\n1 cup rice\n2 tbsp yuzu kosho\nInstructions\nBoil.' });
+  answers.push({ calories: 40.4, proteinG: 1, carbsG: 4, fatG: 0, fiberG: 1, sugarG: 0, sodiumMg: -5 });
+  const m = await call('POST', `${base}/recipes/${mixed.ids[0]}/nutrition`, {});
+  assert.equal(m.status, 200, JSON.stringify(m.body));
+  assert.equal(m.body.source, 'mixed');
+  assert.deepEqual(m.body.estimated, ['yuzu kosho']);
+  assert.equal(m.body.calories, Math.round((365 * 1.85 + 40.4) / 2));
+  assert.match(JSON.stringify(asked.at(-1)!.messages), /2 tbsp yuzu kosho/);
+  assert.doesNotMatch(JSON.stringify(asked.at(-1)!.messages), /1 cup rice/);
+
   // Editing the recipe throws the old estimate away.
   const full = (await call('GET', `${base}/recipes/${saved.ids[0]}`)).body;
   await call('PUT', `${base}/recipes/${saved.ids[0]}`, { ...full, servings: 4 });

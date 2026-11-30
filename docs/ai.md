@@ -5,7 +5,7 @@ nav_order: 3
 
 # AI helpers
 
-Chef Gordy, the Mixologist (Rocco), Plan my week, recipes from photos and videos, nutrition estimates and receipt scanning all use AI.
+Chef Gordy, the Mixologist (Rocco), Plan my week, recipes from photos and videos and receipt scanning all use AI. Nutrition comes from USDA and Open Food Facts food data first; the AI only estimates the ingredients those databases can't match.
 They're off until you give the server one of these:
 
 | Option | Set | Good for |

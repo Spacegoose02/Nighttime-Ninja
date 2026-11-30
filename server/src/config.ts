@@ -71,5 +71,12 @@ export const config = {
   localAi: process.env.AI_BASE_URL
     ? { baseUrl: process.env.AI_BASE_URL, model: process.env.AI_MODEL || 'llama3.1', apiKey: process.env.AI_API_KEY || null }
     : null,
+  // Nutrition from USDA FoodData Central (free key at fdc.nal.usda.gov; DEMO_KEY works for light use) and Open Food Facts.
+  nutrition: {
+    lookups: process.env.NUTRITION_LOOKUPS !== 'off',
+    usdaKey: process.env.FDC_API_KEY || 'DEMO_KEY',
+    usdaUrl: (process.env.FDC_API_URL || 'https://api.nal.usda.gov/fdc/v1').replace(/\/$/, ''),
+    offUrl: (process.env.OFF_API_URL || 'https://world.openfoodfacts.org').replace(/\/$/, ''),
+  },
   webDist: path.resolve(process.env.WEB_DIST || fileURLToPath(new URL('../../web/dist', import.meta.url))),
 };

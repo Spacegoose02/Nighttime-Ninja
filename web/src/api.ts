@@ -139,12 +139,26 @@ export interface RecipeFull extends Recipe {
   cost?: { total: number; perServing: number | null; priced: number; of: number; unpriced: string[] };
 }
 
-/** Per serving, estimated by AI. */
-export interface Nutrition { calories: number; proteinG: number; carbsG: number; fatG: number; fiberG: number; sugarG: number; sodiumMg: number; servings: number }
+export interface Nutrients { calories: number; proteinG: number; carbsG: number; fatG: number; fiberG: number; sugarG: number; sodiumMg: number }
+
+/**
+ * Per serving. "data" is all from USDA FoodData Central or Open Food Facts, "mixed" has an AI estimate for the
+ * ingredients the databases couldn't match, "ai" is all AI (older estimates have no source and are AI too).
+ */
+export interface Nutrition extends Nutrients {
+  servings: number;
+  source?: 'data' | 'mixed' | 'ai';
+  counted?: { ingredient: string; food: string; source: 'usda' | 'off'; grams: number }[];
+  estimated?: string[];
+  missing?: string[];
+  skipped?: string[];
+}
 
 export interface Meal {
   id: string; date: string; slot: string; recipeId: string | null; title: string; image: string | null; note: string | null; cookedAt: string | null;
   cookId: string | null; cookName: string | null;
+  /** One serving of the recipe, when its nutrition has been looked up. */
+  nutrition: (Nutrients & { source: string }) | null;
 }
 
 export interface HomeDetail {

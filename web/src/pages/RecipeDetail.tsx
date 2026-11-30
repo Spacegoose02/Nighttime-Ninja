@@ -66,13 +66,19 @@ function StepTimers({ step, title }: { step: string; title: string }) {
   );
 }
 
-/** AI nutrition estimate per serving, clearly marked as approximate. */
+/** Where a nutrition count came from, in a sentence. */
+function nutritionSource(n: Nutrition): string {
+  const sources = [...new Set((n.counted ?? []).map((c) => (c.source === 'usda' ? 'USDA FoodData Central' : 'Open Food Facts')))].join(' and ');
+  if (n.source === 'data') return `From ${sources} food data.`;
+  if (n.source === 'mixed') return `From ${sources} food data, with an AI estimate for ${n.estimated?.join(', ')}.`;
+  return 'An AI estimate from the ingredients, so treat it as approximate.';
+}
+
+/** Nutrition per serving from real food data, with the AI filling only what the databases can't match. */
 function NutritionCard({ recipeId, nutrition, onChange }: { recipeId: string; nutrition: Nutrition | null; onChange: () => void }) {
   const { base, toast } = useApp();
-  const [status] = useLoad<{ available: boolean }>('/api/mixologist/status');
   const [busy, setBusy] = useState(false);
-  if (!nutrition && !status?.available) return null;
-  const estimate = async () => {
+  const lookUp = async () => {
     setBusy(true);
     try { await api(`${base}/recipes/${recipeId}/nutrition`, { body: {} }); onChange(); } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   };
@@ -80,18 +86,30 @@ function NutritionCard({ recipeId, nutrition, onChange }: { recipeId: string; nu
     ['Calories', nutrition.calories, ''], ['Protein', nutrition.proteinG, ' g'], ['Carbs', nutrition.carbsG, ' g'], ['Fat', nutrition.fatG, ' g'],
     ['Fiber', nutrition.fiberG, ' g'], ['Sugar', nutrition.sugarG, ' g'], ['Sodium', nutrition.sodiumMg, ' mg'],
   ] : [];
+  const left = [...(nutrition?.missing ?? []), ...(nutrition?.skipped ?? [])];
   return (
     <div className="card stack">
       <div className="row">
         <h2 style={{ flex: 1, margin: 0 }}>Nutrition</h2>
-        {status?.available && <button className="ghost" disabled={busy} onClick={estimate}>{busy ? 'Working it out…' : nutrition ? '↻ Estimate again' : '✨ Estimate'}</button>}
+        <button className="ghost" disabled={busy} onClick={lookUp}>{busy ? 'Looking it up…' : nutrition ? '↻ Look up again' : 'Look up'}</button>
       </div>
       {nutrition ? (
         <>
           <div className="nutrition">{rows.map(([k, v, u]) => <div key={k}><strong>{v}{u}</strong><span className="small muted">{k}</span></div>)}</div>
-          <p className="small muted" style={{ margin: 0 }}>Per serving ({nutrition.servings} servings). An AI estimate from the ingredients, so treat it as approximate.</p>
+          <p className="small muted" style={{ margin: 0 }}>
+            Per serving ({nutrition.servings} servings). {nutritionSource(nutrition)}
+            {left.length > 0 && ` Not counted: ${left.join(', ')}.`}
+          </p>
+          {!!nutrition.counted?.length && (
+            <details className="small">
+              <summary>Which foods were used</summary>
+              <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+                {nutrition.counted.map((c) => <li key={c.ingredient}>{c.ingredient}: {c.grams} g of <span className="muted">{c.food}</span></li>)}
+              </ul>
+            </details>
+          )}
         </>
-      ) : <p className="small muted" style={{ margin: 0 }}>Get a rough calories, protein, carbs and fat count per serving.</p>}
+      ) : <p className="small muted" style={{ margin: 0 }}>Get calories, protein, carbs and fat per serving from USDA and Open Food Facts data.</p>}
     </div>
   );
 }
