@@ -74,7 +74,9 @@ rest_command:
 
 ## 4. Use it
 
-Add to the list from a script, automation, or voice assistant:
+To add things by talking to Assist ("add milk to the Costco list"), see [Voice assistants](voice.md).
+
+Add to the list from a script or automation:
 
 ```yaml
 action: rest_command.nighttime_ninja_add
@@ -115,6 +117,7 @@ Every route below accepts `Authorization: Bearer <token>`.
 | GET | `/api/homes/{id}/shopping/lists` | Your lists, Main first |
 | GET | `/api/homes/{id}/shopping` | `?list={listId}` for a list other than Main |
 | POST | `/api/homes/{id}/shopping` | `{"text": "2 lb chicken, milk"}`, plus `"listId"` for a list other than Main |
+| POST | `/api/homes/{id}/voice` | `{"text": "add milk to the Costco list"}`, answers with a `speech` sentence. See [Voice assistants](voice.md) |
 | PATCH | `/api/homes/{id}/shopping/{itemId}` | `{"checked": true}`, or `{"listId": "..."}` to move it |
 | GET | `/api/homes/{id}/items` | `?low=true` for low stock |
 | POST | `/api/homes/{id}/items/{itemId}/adjust` | `{"delta": -1}` |

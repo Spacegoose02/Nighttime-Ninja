@@ -42,6 +42,7 @@ permalink: /
 - **Mixologist**: chat with an AI bartender (Claude) that knows what's in your bar and pantry, an **Idea Zone** that turns a drink style into recipes you can make now (or adds the one or two missing bottles to your list), your saved cocktails, and a bar measurement converter and batch scaler.
 - **Feed**: follow cooks' YouTube channels, blogs or any RSS feed and watch new videos in the app.
 - **Home Assistant**: token-based API with a summary sensor and a shopping-list service.
+- **Voice adds**: "add milk to the list" through Siri Shortcuts, Home Assistant Assist, or Google through Home Assistant.
 - **AI assistants (MCP)**: connect Claude Desktop, Claude Code or any MCP client to check the pantry, read recipes and the meal plan, and add to the shopping list.
 - **Themes and raccoons**: six themes and eight raccoon chef avatars.
 - **Live and offline**: changes show up on every screen in the home right away, and the shopping list keeps working with no signal in the store (it syncs when you're back). Install it from the browser like an app. Offline use needs https, which browsers require for it.
@@ -92,6 +93,7 @@ The server backs up its database every night and before every upgrade, into `bac
 - [Use your kitchen from an AI assistant (MCP)](mcp.md)
 - [Moving from KitchenOwl](kitchenowl.md)
 - [Home Assistant](home-assistant.md)
+- [Voice assistants](voice.md)
 - [Google sign-in](google-sign-in.md)
 - [Development](development.md) and [Contributing](https://github.com/Spacegoose02/Nighttime-Ninja/blob/main/CONTRIBUTING.md)
 

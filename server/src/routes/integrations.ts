@@ -8,6 +8,11 @@ import { config } from '../config.ts';
 import { HttpError, localDate, newId } from '../util.ts';
 import { checkIngredients, loadRecipe, stockIndex } from './recipes.ts';
 import { LOW_SQL } from './inventory.ts';
+import { addShoppingItem, mainList } from './shopping.ts';
+import { body, text } from '../schemas.ts';
+import { listAdded } from '../push.ts';
+import { parseIngredient } from '../../../shared/recipe.ts';
+import { matchList, parseVoice, sayList } from '../voice.ts';
 
 const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 
@@ -64,6 +69,35 @@ export function integrationRoutes(app: FastifyInstance, db: DatabaseSync): void 
       item_count: (db.prepare('SELECT COUNT(*) AS n FROM items WHERE home_id = ?').get(ctx.homeId) as Row).n,
       ready_to_cook: ready.slice(0, 20),
     };
+  });
+
+  // Voice adds from Siri Shortcuts, Google (through Home Assistant) or Home Assistant Assist. Takes the sentence as
+  // said ("add milk and eggs to the Costco list") and answers with a sentence to read back. A list that isn't
+  // found never loses the items: they go on Main and the reply says so.
+  app.post('/api/homes/:homeId/voice', { schema: body({ text, list: text }) }, async (req) => {
+    const ctx = homeCtx(db, req);
+    const b = (req.body ?? {}) as Row;
+    const said = typeof b.text === 'string' ? b.text.slice(0, 500) : '';
+    const main = mainList(db, ctx.homeId);
+    const lists = db.prepare('SELECT id, name FROM shopping_lists WHERE home_id = ? ORDER BY position, created_at').all(ctx.homeId) as { id: string; name: string }[];
+    const parsed = parseVoice(said, lists.map((l) => l.name));
+    if (!parsed.items.length) {
+      return { ok: false, speech: "I didn't catch what to add. Try saying \"add milk\".", added: [], list: null };
+    }
+    const asked = typeof b.list === 'string' && b.list.trim() ? b.list.trim() : parsed.list;
+    const found = asked ? matchList(lists, asked) : null;
+    const target = found ?? lists.find((l) => l.id === main)!;
+    const added = parsed.items.map((line) => {
+      const p = parseIngredient(line);
+      return addShoppingItem(db, ctx.homeId, { name: p.name || line, quantity: p.quantity, unit: p.unit, note: p.note, listId: target.id }, ctx.user?.id ?? null);
+    });
+    listAdded(db, ctx.homeId, ctx.user?.id ?? null, added);
+    const what = sayList(parsed.items);
+    const where = found && found.id !== main ? `the ${found.name} list` : 'the list';
+    const speech = asked && !found
+      ? `I couldn't find a list called ${asked}, so I added ${what} to ${target.name}.`
+      : `Added ${what} to ${where}.`;
+    return { ok: true, speech, added: added.map((a) => a.name), list: target.name };
   });
 
   // Full backup of a home in a portable JSON file.
