@@ -23,7 +23,7 @@ Try it from a computer:
 
 ```bash
 curl -X POST http://YOUR_SERVER:8080/api/homes/YOUR_HOME_ID/voice \
-  -H "Authorization: Bearer nnk_your_token_here" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"text": "add milk and eggs to the list"}'
 ```
