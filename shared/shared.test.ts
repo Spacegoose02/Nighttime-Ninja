@@ -162,6 +162,31 @@ test('converts cups to pounds for pantry staples', async () => {
   assert.equal(convertFor(1, 'cup', 'lb', 'mystery powder'), null);
 });
 
+test('converts through item sizes', async () => {
+  const { convertFor, sizeInText, typicalSizes } = await import('./units.ts');
+  // Typical sizes: an onion is about a cup chopped, garlic heads hold cloves, sticks of butter are half a cup.
+  assert.equal(convertFor(0.5, 'cup', null, 'chopped onion'), 0.5);
+  assert.equal(convertFor(1, null, 'cup', 'medium onion'), 1);
+  assert.equal(convertFor(1, 'cup', null, 'onion powder'), null, 'not for onion powder');
+  assert.equal(convertFor(5, 'clove', 'head', 'garlic'), 0.5);
+  assert.equal(convertFor(1, 'tsp', 'head', 'garlic')?.toFixed(2), '0.10', 'two steps: tsp to clove to head');
+  assert.equal(convertFor(1, 'stick', 'lb', 'unsalted butter')?.toFixed(2), '0.25', 'stick to cup, then cup to pound');
+  assert.equal(convertFor(30, 'oz', 'can', 'black beans'), 2);
+  assert.equal(convertFor(1, 'can', 'oz', 'tomato paste'), 6);
+  assert.equal(convertFor(1, 'cup', null, 'mystery'), null);
+  // A size given for the item wins over the typical one.
+  assert.equal(convertFor(1, 'can', 'oz', 'black beans', [{ per: 'can', quantity: 29, unit: 'oz' }]), 29);
+  assert.equal(convertFor(1, 'cup', 'jar', 'salsa', [{ per: 'jar', quantity: 2, unit: 'cup' }]), 0.5);
+  assert.equal(convertFor(1, 'tin', 'g', 'tomatoes', [{ per: 'can', quantity: 400, unit: 'g' }]), 400, 'tin is a can');
+  // Sizes written in a recipe line.
+  assert.deepEqual(sizeInText('15 oz', 'can'), { per: 'can', quantity: 15, unit: 'oz' });
+  assert.deepEqual(sizeInText('14.5-ounce', 'cans'), { per: 'cans', quantity: 14.5, unit: 'oz' });
+  assert.deepEqual(sizeInText('13.5 fl oz', 'can'), { per: 'can', quantity: 13.5, unit: 'fl oz' });
+  assert.equal(sizeInText('15 oz', 'cup'), null, 'only for counted units');
+  assert.equal(sizeInText('drained', 'can'), null);
+  assert.deepEqual(typicalSizes('garlic').map((s) => s.per), ['clove', 'head']);
+});
+
 test('quick add understands words for amounts', async () => {
   const { parseIngredient } = await import('./recipe.ts');
   assert.deepEqual([parseIngredient('a dozen eggs').name, parseIngredient('a dozen eggs').quantity, parseIngredient('a dozen eggs').unit], ['eggs', 12, null]);

@@ -5,6 +5,7 @@ import { tx, type Row } from '../db.ts';
 import { HttpError, localDate, newId, num, requireStr, str } from '../util.ts';
 import { guessItem } from '../../../shared/catalog.ts';
 import { matchKey } from '../../../shared/recipe.ts';
+import { normalizeUnit } from '../../../shared/units.ts';
 import { addShoppingItem } from './shopping.ts';
 import { listAdded } from '../push.ts';
 import { useLabel } from './homes.ts';
@@ -15,8 +16,15 @@ import { ingredientCost, latestPurchases } from '../cost.ts';
 
 const ITEM = {
   name: text, category: text, location: text, icon: text, photo: text, quantity: number, unit: text,
-  lowThreshold: number, barcode: text, expiresOn: text, frozenOn: text,
+  lowThreshold: number, barcode: text, expiresOn: text, frozenOn: text, sizeQuantity: number, sizeUnit: text,
 };
+
+/** "Each one is 15 oz": kept only when both halves are given and the unit is a real measure. */
+function itemSize(b: Row): { size_quantity: number | null; size_unit: string | null } {
+  const quantity = num(b.sizeQuantity);
+  const unit = normalizeUnit(str(b.sizeUnit, 20));
+  return quantity != null && quantity > 0 && unit ? { size_quantity: quantity, size_unit: unit } : { size_quantity: null, size_unit: null };
+}
 
 const isFreezer = (location: unknown) => /freez/i.test(String(location ?? ''));
 
@@ -89,7 +97,7 @@ function shape(r: Row, shopping?: Set<string>) {
   return {
     id: r.id, name: r.name, category: r.category, location: r.location, icon: r.icon, photo: r.photo,
     quantity: r.quantity, unit: r.unit, lowThreshold: r.low_threshold, barcode: r.barcode, expiresOn: r.expires_on,
-    markedLow: !!r.marked_low, frozenOn: r.frozen_on ?? null,
+    markedLow: !!r.marked_low, frozenOn: r.frozen_on ?? null, sizeQuantity: r.size_quantity ?? null, sizeUnit: r.size_unit ?? null,
     isLow: !!r.marked_low || (r.low_threshold != null && (r.quantity as number) <= (r.low_threshold as number)),
     onShoppingList: shopping ? shopping.has(matchKey(r.name as string)) : false,
     updatedAt: r.updated_at,
@@ -152,11 +160,12 @@ export function inventoryRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const location = str(b.location, 40) ?? 'Pantry';
     // Freezer food gets a "frozen on" date, today unless given, so it can be nudged before it gets freezer burn.
     const frozenOn = isFreezer(location) ? str(b.frozenOn, 10) ?? localDate() : null;
-    db.prepare(`INSERT INTO items (id, home_id, name, category, location, icon, photo, quantity, unit, low_threshold, barcode, expires_on, frozen_on)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    const size = itemSize(b);
+    db.prepare(`INSERT INTO items (id, home_id, name, category, location, icon, photo, quantity, unit, low_threshold, barcode, expires_on, frozen_on, size_quantity, size_unit)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       id, ctx.homeId, name, str(b.category, 40) ?? guess.category, location,
       str(b.icon, 16) ?? guess.icon, str(b.photo, 500), quantity, str(b.unit, 20), num(b.lowThreshold),
-      str(b.barcode, 40), str(b.expiresOn, 10), frozenOn,
+      str(b.barcode, 40), str(b.expiresOn, 10), frozenOn, size.size_quantity, size.size_unit,
     );
     recordHistory(db, { homeId: ctx.homeId, itemId: id, itemName: name, delta: quantity, unit: str(b.unit, 20), after: quantity, reason: 'added', userId: ctx.user?.id ?? null });
     return shape(db.prepare('SELECT * FROM items WHERE id = ?').get(id) as Row);
@@ -187,6 +196,7 @@ export function inventoryRoutes(app: FastifyInstance, db: DatabaseSync): void {
     if ('barcode' in b) fields.barcode = str(b.barcode, 40);
     if ('expiresOn' in b) fields.expires_on = str(b.expiresOn, 10);
     if (typeof b.markedLow === 'boolean') fields.marked_low = b.markedLow ? 1 : 0;
+    if ('sizeQuantity' in b || 'sizeUnit' in b) Object.assign(fields, itemSize({ sizeQuantity: item.size_quantity, sizeUnit: item.size_unit, ...b }));
     const keys = Object.keys(fields);
     if (keys.length) {
       db.prepare(`UPDATE items SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = datetime('now') WHERE id = ?`)
