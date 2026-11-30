@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api, fileToDataUrl } from '../api.ts';
 import { useApp, useLoad } from '../state.tsx';
 import type { Recipe } from '../../../shared/recipe.ts';
+import { readShare, takeRememberedShare } from '../share.ts';
 
 interface ArchiveResult { format: 'mealie' | 'tandoor' | 'paprika'; recipes: number; recipesSkipped: number; photos: number }
 const APP_NAMES = { mealie: 'Mealie', tandoor: 'Tandoor', paprika: 'Paprika' } as const;
@@ -123,6 +124,10 @@ export function ImportPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [ai] = useLoad<{ available: boolean }>('/api/mixologist/status');
+  const loc = useLocation();
+  const shareTaken = useRef(false);
+  const [shared, setShared] = useState(false);
+  const resultRef = useRef<HTMLDivElement>(null);
 
   async function parse(body: { url?: string; text?: string }) {
     setBusy(true); setError(null); setPreview(null);
@@ -130,6 +135,25 @@ export function ImportPage() {
       setPreview((await api<{ recipes: Recipe[] }>(`${base}/recipes/import`, { body })).recipes);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
+
+  // Shared from the phone's Share menu: fill in the link (or text) and read it straight away.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, for the share the page was opened with.
+  useEffect(() => {
+    if (shareTaken.current) return;
+    shareTaken.current = true;
+    const share = takeRememberedShare() ?? readShare(loc.search);
+    if (!share) return;
+    // Drop the shared bits from the address so going back or reloading doesn't fetch it again.
+    if (loc.search) nav('/recipes/import', { replace: true });
+    setShared(true);
+    if (share.url) { setUrl(share.url); void parse({ url: share.url }); }
+    else if (share.text) { setText(share.text); void parse({ text: share.text }); }
+  }, []);
+
+  // On a phone the result sits below the other import options, so bring it into view.
+  useEffect(() => {
+    if (shared && (preview || error)) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [shared, preview, error]);
 
   async function saveAll() {
     const ids: string[] = [];
@@ -180,7 +204,9 @@ export function ImportPage() {
         <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={'Grandma\'s Pancakes\nServes 4\n\nIngredients\n1 1/2 cups flour\n2 eggs\n\nInstructions\n1. Mix.\n2. Cook.'} />
         <button disabled={!text.trim() || busy} onClick={() => parse({ text })}>Read recipe</button>
       </div>
-      {busy && <p>Reading…</p>}
+      <div ref={resultRef} />
+      {shared && busy && <p className="pill">📲 Got it from your phone. Reading the recipe…</p>}
+      {busy && !shared && <p>Reading…</p>}
       {error && <p style={{ color: 'var(--danger)' }}>{error}</p>}
       {preview && (
         <div className="card stack">

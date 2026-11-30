@@ -7,8 +7,11 @@ import { DialogProvider } from './components/Dialog.tsx';
 import { ScrollMemory } from './components/ScrollMemory.tsx';
 import './styles.css';
 import { applyDevicePrefs } from './devicePrefs.ts';
+import { rememberShare } from './share.ts';
 
 applyDevicePrefs();
+// A recipe shared from the phone's Share menu: hold on to it in case sign-in comes first.
+rememberShare(location.pathname, location.search);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

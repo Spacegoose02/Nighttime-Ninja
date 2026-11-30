@@ -21,6 +21,14 @@ Open **Recipes → Import**.
 
 Photos come along. Recipes you already have (same name) are skipped, so it's safe to run an import again.
 
+### Sharing from your phone
+
+Once Nighttime Ninja is installed from the browser (**Add to Home screen** or **Install app**), it shows up in the phone's **Share** menu. On a recipe page in the browser, or in an app like Instagram, Pinterest or YouTube, tap **Share → Nighttime Ninja**. The import page opens with the recipe already read, and **Save it** adds it.
+
+- Links work wherever the sharing app puts them, including "Check out this recipe! https://…". Shared text with no link is read like pasted text.
+- If you aren't signed in, the recipe waits until you are.
+- This works in Chrome, Edge and Samsung Internet on Android, and Chrome and Edge on Windows and ChromeOS. Safari on iPhone and iPad doesn't let installed web apps join the Share menu yet; copy the link and paste it into **Recipes → Import** instead.
+
 ## Taking recipes out
 
 In **Settings → Download and delete**:
