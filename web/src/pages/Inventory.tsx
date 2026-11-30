@@ -11,6 +11,7 @@ import { useListPicker } from '../components/ListPicker.tsx';
 import { IconPicker } from '../components/IconPicker.tsx';
 import { useUrlState } from '../urlState.ts';
 import { amount } from '../format.ts';
+import { formatQuantity, normalizeUnit, typicalSizes, unitDimension } from '../../../shared/units.ts';
 import { CATEGORIES, LOCATIONS, guessItem } from '../../../shared/catalog.ts';
 import type { HomeDetail } from '../api.ts';
 
@@ -103,6 +104,7 @@ export function ItemEditor({ item, draft, labels, canAdd, onClose, onOpenExistin
     location: item?.location ?? 'Pantry', lowThreshold: item?.lowThreshold == null ? '' : String(item.lowThreshold),
     expiresOn: item?.expiresOn ?? '', icon: item?.icon ?? '', photo: item?.photo ?? draft?.photo ?? '', markedLow: item?.markedLow ?? false,
     barcode: item?.barcode ?? draft?.barcode ?? '', frozenOn: item?.frozenOn ?? '',
+    sizeQuantity: item?.sizeQuantity == null ? '' : String(item.sizeQuantity), sizeUnit: item?.sizeUnit ?? '',
   }));
   const [scanning, setScanning] = useState(false);
   const scanned = useCallback((code: string) => { setScanning(false); setF((cur) => ({ ...cur, barcode: code })); }, []);
@@ -125,6 +127,7 @@ export function ItemEditor({ item, draft, labels, canAdd, onClose, onOpenExistin
       ...f, quantity: Number(f.quantity) || 0, lowThreshold: f.lowThreshold === '' ? null : Number(f.lowThreshold),
       category: f.category || undefined, icon: f.icon || undefined, photo: f.photo || null, expiresOn: f.expiresOn || null, unit: f.unit || null,
       barcode: f.barcode || null, frozenOn: f.frozenOn || null,
+      sizeQuantity: f.sizeQuantity === '' ? null : Number(f.sizeQuantity) || null, sizeUnit: f.sizeUnit || null,
     };
     let saved: Item;
     if (item) saved = await api<Item>(`${base}/items/${item.id}`, { method: 'PATCH', body });
@@ -169,6 +172,7 @@ export function ItemEditor({ item, draft, labels, canAdd, onClose, onOpenExistin
         <button className="icon" onClick={() => bump(1)} aria-label="One more">+</button>
       </div>
       {item && <p className="small muted" style={{ margin: 0 }}>Shown as {amount(Number(f.quantity), f.unit, me?.user.units)}</p>}
+      {unitDimension(f.unit) === 'count' && <ItemSizeFields f={f} set={set} />}
       <div className="row">
         <button className={f.markedLow ? 'primary' : ''} style={f.markedLow ? { background: 'var(--warn)' } : undefined} onClick={() => setF({ ...f, markedLow: !f.markedLow })}>
           ⚠️ {f.markedLow ? 'Running low (tap to clear)' : 'Mark as running low'}
@@ -347,6 +351,34 @@ export function Inventory() {
         draft={editing !== 'new' && 'draft' in editing ? editing.draft : undefined} labels={labels} canAdd={home?.role === 'manager'}
         onClose={(changed) => { setEditing(null); if (changed) void reload(); }}
         onOpenExisting={(id) => { const it = items?.find((i) => i.id === id); if (it) setEditing(it); return !!it; }} />}
+    </div>
+  );
+}
+
+/**
+ * "Each can is 15 oz": lets cooking take ounces or cups out of things counted in cans, jars or ones.
+ * Only shown for counted items, since "2 lb" already says how much there is.
+ */
+function ItemSizeFields({ f, set }: {
+  f: { name: string; unit: string; sizeQuantity: string; sizeUnit: string };
+  set: (k: 'sizeQuantity' | 'sizeUnit') => (e: { target: { value: string } }) => void;
+}) {
+  const one = f.unit.trim() || 'one';
+  const per = normalizeUnit(f.unit) ?? (f.unit.trim().toLowerCase() || 'each');
+  const typical = typicalSizes(f.name).find((s) => s.per === per);
+  return (
+    <div className="row">
+      <label className="field" style={{ flex: 1 }}>Each {one} holds
+        <input inputMode="decimal" value={f.sizeQuantity} onChange={set('sizeQuantity')} placeholder={typical ? formatQuantity(typical.quantity) : 'e.g. 15'} />
+      </label>
+      <label className="field" style={{ flex: 1 }}>Size unit
+        <input value={f.sizeUnit} onChange={set('sizeUnit')} placeholder={typical?.unit ?? 'oz, cup, g…'} />
+      </label>
+      <p className="small muted" style={{ margin: 0, flexBasis: '100%' }}>
+        {typical && !f.sizeQuantity
+          ? `Leave blank to use about ${formatQuantity(typical.quantity)} ${typical.unit} per ${one}.`
+          : 'Optional. Lets "I cooked this" take cups or ounces out of the right number of these.'}
+      </p>
     </div>
   );
 }

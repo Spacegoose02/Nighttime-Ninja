@@ -118,8 +118,84 @@ export function density(ingredient: string): number | null {
   return null;
 }
 
-/** Like convert, but also goes between cups and pounds (volume and weight) for staples like flour, sugar and rice. */
-export function convertFor(qty: number, from: string | null | undefined, to: string | null | undefined, ingredient: string): number | null {
+/** What one of something holds: "1 can = 15 oz", "1 onion = 1 cup chopped", "1 head of garlic = 10 cloves". */
+export interface ItemSize {
+  /** The unit being sized: a count unit like "can", "stick" or "each" (no unit). */
+  per: string;
+  quantity: number;
+  unit: string;
+}
+
+// Typical sizes, so recipes and the pantry can meet in the middle without anyone typing them in. Rough on purpose:
+// a pantry item's own size, or the size printed in the recipe, wins over these. Most specific first.
+const TYPICAL_SIZES: [RegExp, string, number, string][] = [
+  // Each (no unit): produce, eggs.
+  [/green onion|scallion|spring onion/, 'each', 2, 'tbsp'],
+  [/shallot/, 'each', 3, 'tbsp'],
+  [/^(?!.*(powder|salt|soup|flake)).*onion/, 'each', 1, 'cup'],
+  [/egg yolk/, 'each', 18, 'g'],
+  [/egg white/, 'each', 30, 'g'],
+  [/^(?!.*(noodle|plant|nog)).*\beggs?\b/, 'each', 50, 'g'],
+  [/^(?!.*(pepper|zest|extract)).*lemon/, 'each', 3, 'tbsp'],
+  [/^(?!.*(zest|leaves)).*\blimes?\b/, 'each', 2, 'tbsp'],
+  [/^(?!.*(zest|extract|marmalade)).*\boranges?\b/, 'each', 0.33, 'cup'],
+  [/^(?!.*(paste|sauce|canned|sun.?dried|juice|soup|ketchup)).*tomato/, 'each', 0.75, 'cup'],
+  [/^(?!.*(flake|powder|sauce|jalape)).*(bell pepper|red pepper|green pepper|yellow pepper)/, 'each', 1, 'cup'],
+  [/^(?!.*(cake|juice)).*carrot/, 'each', 0.5, 'cup'],
+  [/^(?!.*(sweet|chip|flake)).*potato/, 'each', 6, 'oz'],
+  [/sweet potato/, 'each', 8, 'oz'],
+  [/^(?!.*(sauce|juice|cider|vinegar)).*\bapples?\b/, 'each', 1, 'cup'],
+  [/banana/, 'each', 0.5, 'cup'],
+  [/avocado/, 'each', 0.75, 'cup'],
+  [/zucchini/, 'each', 1.5, 'cup'],
+  // Cloves, heads and sticks.
+  [/^(?!.*(powder|salt)).*garlic/, 'clove', 1, 'tsp'],
+  [/^(?!.*(powder|salt)).*garlic/, 'head', 10, 'clove'],
+  [/^(?!.*peanut).*(butter|margarine)/, 'stick', 0.5, 'cup'],
+  // Standard US can, jar and package sizes.
+  [/tomato paste/, 'can', 6, 'oz'],
+  [/tomato sauce/, 'can', 8, 'oz'],
+  [/tomato/, 'can', 14.5, 'oz'],
+  [/coconut milk|coconut cream/, 'can', 13.5, 'fl oz'],
+  [/evaporated milk/, 'can', 12, 'fl oz'],
+  [/condensed milk/, 'can', 14, 'oz'],
+  [/broth|stock/, 'can', 14.5, 'fl oz'],
+  [/tuna|salmon|chicken breast/, 'can', 5, 'oz'],
+  [/green chil|diced chil/, 'can', 4, 'oz'],
+  [/bean|chickpea|garbanzo|lentil|corn|pumpkin|peas/, 'can', 15, 'oz'],
+  [/cream cheese/, 'package', 8, 'oz'],
+  [/chocolate chip/, 'bag', 12, 'oz'],
+];
+
+/** The typical sizes this app knows for an ingredient, like "1 onion = 1 cup" or "1 can of beans = 15 oz". */
+export function typicalSizes(ingredient: string): ItemSize[] {
+  const n = ingredient.toLowerCase();
+  const out: ItemSize[] = [];
+  const seen = new Set<string>();
+  for (const [re, per, quantity, unit] of TYPICAL_SIZES) {
+    if (seen.has(per) || !re.test(n)) continue;
+    seen.add(per);
+    out.push({ per, quantity, unit });
+  }
+  return out;
+}
+
+/** A size written next to a counted amount, like the "15 oz" in "1 (15 oz) can black beans". */
+export function sizeInText(text: string | null | undefined, per: string | null | undefined): ItemSize | null {
+  if (!text || unitDimension(per) !== 'count') return null;
+  const m = text.match(/(\d+(?:\.\d+)?)\s*-?\s*(fl\.?\s*oz|fluid ounces?|oz|ounces?|grams?|g|ml|milliliters?|lbs?|pounds?|kg|l|liters?)(?![a-z])/i);
+  if (!m) return null;
+  const unit = normalizeUnit(m[2].replace(/\s+/g, ' ').replace(/^fl\. /i, 'fl '));
+  const quantity = Number(m[1]);
+  return unit && quantity > 0 ? { per: per || 'each', quantity, unit } : null;
+}
+
+/** A unit's key for size lookups: known units by their canonical key, no unit as "each", anything else as typed. */
+function sizeKey(unit: string | null | undefined): string {
+  return normalizeUnit(unit ?? '') ?? (unit?.trim().toLowerCase() || 'each');
+}
+
+function convertDense(qty: number, from: string | null | undefined, to: string | null | undefined, ingredient: string): number | null {
   const direct = convert(qty, from, to);
   if (direct != null) return direct;
   const a = unitDimension(from);
@@ -128,6 +204,32 @@ export function convertFor(qty: number, from: string | null | undefined, to: str
   if (d == null) return null;
   if (a === 'volume' && b === 'mass') return convert(convert(qty, from, 'ml')! * d, 'g', to);
   if (a === 'mass' && b === 'volume') return convert(convert(qty, from, 'g')! / d, 'ml', to);
+  return null;
+}
+
+/**
+ * Like convert, but also goes between cups and pounds (volume and weight) for staples like flour, sugar and rice,
+ * and through sizes: the ones given (a pantry item's "1 can = 15 oz") first, then typical ones ("1 onion = 1 cup").
+ */
+export function convertFor(
+  qty: number, from: string | null | undefined, to: string | null | undefined, ingredient: string, sizes: ItemSize[] = [], depth = 0,
+): number | null {
+  const plain = convertDense(qty, from, to, ingredient);
+  if (plain != null || depth > 1) return plain;
+  const a = sizeKey(from);
+  const b = sizeKey(to);
+  for (const s of [...sizes, ...typicalSizes(ingredient)]) {
+    if (!(s.quantity > 0)) continue;
+    const per = sizeKey(s.per);
+    if (per === a && per !== sizeKey(s.unit)) {
+      const r = convertFor(qty * s.quantity, s.unit, to, ingredient, sizes.filter((x) => x !== s), depth + 1);
+      if (r != null) return r;
+    }
+    if (per === b && per !== sizeKey(s.unit)) {
+      const r = convertFor(qty, from, s.unit, ingredient, sizes.filter((x) => x !== s), depth + 1);
+      if (r != null) return r / s.quantity;
+    }
+  }
   return null;
 }
 

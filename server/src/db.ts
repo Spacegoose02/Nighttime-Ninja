@@ -438,6 +438,11 @@ const MIGRATIONS: string[] = [
   CREATE UNIQUE INDEX oidc_links_subject ON oidc_links(provider_id, subject);
   CREATE UNIQUE INDEX oidc_links_username ON oidc_links(provider_id, username);
   `,
+  // What one of a pantry item holds, in another unit: "each can is 15 oz", so cooking can take ounces out of cans.
+  `
+  ALTER TABLE items ADD COLUMN size_quantity REAL;
+  ALTER TABLE items ADD COLUMN size_unit TEXT;
+  `,
 ];
 
 export function openDb(dataDir: string): DatabaseSync {

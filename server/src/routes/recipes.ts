@@ -4,7 +4,7 @@ import { homeCtx } from '../auth.ts';
 import { tx, type Row } from '../db.ts';
 import { HttpError, localDate, newId, num, parseJson, randomToken, str } from '../util.ts';
 import { importAny, ingredientMatches, matchKey, type Ingredient, type Recipe } from '../../../shared/recipe.ts';
-import { convertFor } from '../../../shared/units.ts';
+import { convertFor, sizeInText, type ItemSize } from '../../../shared/units.ts';
 import { publicFetch } from '../security.ts';
 import { adjustItem, recordHistory } from './inventory.ts';
 import { homeEaters, homeLabels, homeTools } from './homes.ts';
@@ -70,7 +70,13 @@ export function loadRecipe(db: DatabaseSync, row: Row) {
   };
 }
 
-interface Stock { id: string; name: string; quantity: number; unit: string | null }
+interface Stock { id: string; name: string; quantity: number; unit: string | null; sizes: ItemSize[] }
+
+/** Sizes that help compare an ingredient with a pantry item: the item's own ("1 can = 15 oz") and the recipe's ("1 (15 oz) can"). */
+function sizesFor(ing: Pick<Ingredient, 'unit' | 'note'>, s: Stock): ItemSize[] {
+  const fromRecipe = sizeInText(ing.note, ing.unit);
+  return fromRecipe ? [...s.sizes, fromRecipe] : s.sizes;
+}
 
 export interface StockIndex {
   byKey: Map<string, Stock[]>;
@@ -82,7 +88,12 @@ export interface StockIndex {
 export function stockIndex(db: DatabaseSync, homeId: string): StockIndex {
   const byKey = new Map<string, Stock[]>();
   const byId = new Map<string, Stock>();
-  for (const r of db.prepare('SELECT id, name, quantity, unit FROM items WHERE home_id = ?').all(homeId) as unknown as Stock[]) {
+  for (const row of db.prepare('SELECT id, name, quantity, unit, size_quantity, size_unit FROM items WHERE home_id = ?').all(homeId) as Row[]) {
+    const sizeQty = Number(row.size_quantity);
+    const r: Stock = {
+      id: row.id as string, name: row.name as string, quantity: Number(row.quantity), unit: (row.unit as string | null) ?? null,
+      sizes: sizeQty > 0 && row.size_unit ? [{ per: (row.unit as string | null) || 'each', quantity: sizeQty, unit: row.size_unit as string }] : [],
+    };
     const k = matchKey(r.name);
     byKey.set(k, [...(byKey.get(k) ?? []), r]);
     byId.set(r.id, r);
@@ -134,7 +145,7 @@ export function checkIngredients(index: StockIndex, ingredients: Ingredient[], f
     let have = 0;
     let comparable = false;
     for (const s of stock) {
-      const c = convertFor(s.quantity, s.unit, ing.unit, ing.name);
+      const c = convertFor(s.quantity, s.unit, ing.unit, ing.name, sizesFor(ing, s));
       if (c != null) { have += c; comparable = true; }
     }
     // Units we can't compare (e.g. "2 cloves" vs "1 head") count as present.
@@ -299,13 +310,13 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
             if (!s.unit || s.unit === 'each') { adjustItem(db, ctx.homeId, s.id, -1, `cooked ${full.title}`, ctx.user?.id ?? null); used.push({ name: s.name, amount: 1, unit: s.unit }); }
             break;
           }
-          const inStockUnits = convertFor(remaining, ing.unit, s.unit, ing.name);
+          const inStockUnits = convertFor(remaining, ing.unit, s.unit, ing.name, sizesFor(ing, s));
           if (inStockUnits == null) continue;
           const take = Math.min(s.quantity, inStockUnits);
           adjustItem(db, ctx.homeId, s.id, -take, `cooked ${full.title}`, ctx.user?.id ?? null);
           s.quantity -= take;
           used.push({ name: s.name, amount: Math.round(take * 100) / 100, unit: s.unit });
-          remaining -= convertFor(take, s.unit, ing.unit, ing.name) ?? remaining;
+          remaining -= convertFor(take, s.unit, ing.unit, ing.name, sizesFor(ing, s)) ?? remaining;
           if (remaining <= 1e-9) break;
         }
       }

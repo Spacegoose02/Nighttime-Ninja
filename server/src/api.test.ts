@@ -73,6 +73,43 @@ test('inventory, recipes, ready-to-cook and cooking', async () => {
   assert.ok(history.some((h: { reason: string }) => h.reason === 'cooked Pancakes'));
 });
 
+test('cooking takes cups and ounces out of things kept in cans, sticks and ones', async () => {
+  const { login, call } = await setup();
+  const a = await login('Sizer');
+  const { body: home } = await call(a, 'POST', '/api/homes', { name: 'Home' });
+  const base = `/api/homes/${home.id}`;
+  // The pantry's own size: each jar holds 2 cups.
+  const { body: salsa } = await call(a, 'POST', `${base}/items`, { name: 'Salsa', quantity: 2, unit: 'jar', sizeQuantity: 2, sizeUnit: 'cups' });
+  assert.deepEqual([salsa.sizeQuantity, salsa.sizeUnit], [2, 'cup']);
+  // Typical sizes the app already knows: an onion is about a cup chopped, a stick of butter is half a cup.
+  await call(a, 'POST', `${base}/items`, { name: 'Onions', quantity: 3 });
+  await call(a, 'POST', `${base}/items`, { name: 'Butter', quantity: 4, unit: 'stick' });
+  // The size printed in the recipe: "1 (15 oz) can" out of beans kept by the ounce.
+  await call(a, 'POST', `${base}/items`, { name: 'Black beans', quantity: 30, unit: 'oz' });
+  const { body: rec } = await call(a, 'POST', `${base}/recipes`, {
+    title: 'Nachos',
+    ingredients: [
+      { name: 'salsa', quantity: 1, unit: 'cup' },
+      { name: 'chopped onion', quantity: 0.5, unit: 'cup' },
+      { name: 'butter', quantity: 2, unit: 'tbsp' },
+      { name: 'black beans', quantity: 1, unit: 'can', note: '15 oz' },
+    ],
+  });
+  const r = await call(a, 'GET', `${base}/recipes/${rec.id}`);
+  assert.deepEqual(r.body.ingredients.map((i: { availability: string }) => i.availability), ['have', 'have', 'have', 'have']);
+  const cooked = await call(a, 'POST', `${base}/recipes/${rec.id}/cook`, {});
+  assert.equal(cooked.body.used.length, 4);
+  const items = (await call(a, 'GET', `${base}/items`)).body as { name: string; quantity: number }[];
+  const qty = (name: string) => items.find((i) => i.name === name)!.quantity;
+  assert.equal(qty('Salsa'), 1.5);
+  assert.equal(qty('Onions'), 2.5);
+  assert.equal(qty('Butter'), 3.75);
+  assert.equal(qty('Black beans'), 15);
+  // Clearing the size turns it off.
+  const cleared = (await call(a, 'PATCH', `${base}/items/${salsa.id}`, { sizeQuantity: null })).body;
+  assert.equal(cleared.sizeQuantity, null);
+});
+
 test('shopping list quick-add, merge, check-off to inventory', async () => {
   const { login, call } = await setup();
   const a = await login('Shopper');

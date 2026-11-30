@@ -2,7 +2,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Row } from './db.ts';
 import { ingredientMatches, type Ingredient } from '../../shared/recipe.ts';
-import { convertFor } from '../../shared/units.ts';
+import { convertFor, sizeInText } from '../../shared/units.ts';
 
 export interface Purchase { name: string; quantity: number | null; unit: string | null; price: number }
 export interface RecipeCost {
@@ -28,14 +28,16 @@ export function latestPurchases(db: DatabaseSync, homeId: string): Purchase[] {
 }
 
 /** What one ingredient costs, given what was paid for a purchase of it. Null when the amounts can't be compared. */
-export function ingredientCost(ing: Pick<Ingredient, 'name' | 'quantity' | 'unit'>, p: Purchase): number | null {
+export function ingredientCost(ing: Pick<Ingredient, 'name' | 'quantity' | 'unit'> & { note?: string | null }, p: Purchase): number | null {
   const bought = p.quantity && p.quantity > 0 ? p.quantity : 1;
   const need = ing.quantity && ing.quantity > 0 ? ing.quantity : null;
   const plain = (u: string | null) => !u || u === 'each';
   // "2 onions" from a purchase of "3 onions" (or of "onions" at one price each).
   if (plain(ing.unit) && plain(p.unit)) return (p.price / bought) * (need ?? 1);
   if (need == null) return null;
-  const inBoughtUnits = convertFor(need, ing.unit, plain(p.unit) ? null : p.unit, ing.name);
+  // A size in the recipe ("1 (15 oz) can") lets cans be priced from a purchase by the pound, and the other way round.
+  const size = sizeInText(ing.note, ing.unit);
+  const inBoughtUnits = convertFor(need, ing.unit, plain(p.unit) ? null : p.unit, ing.name, size ? [size] : []);
   if (inBoughtUnits == null) return null;
   return (p.price / bought) * inBoughtUnits;
 }

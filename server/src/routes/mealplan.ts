@@ -9,7 +9,7 @@ import { addShoppingItem, listFor } from './shopping.ts';
 import { listAdded } from '../push.ts';
 import { body, date, flag, number, text } from '../schemas.ts';
 import { matchKey } from '../../../shared/recipe.ts';
-import { convert } from '../../../shared/units.ts';
+import { convertFor } from '../../../shared/units.ts';
 
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'] as const;
 const SLOT_TIMES: Record<string, [number, number]> = { breakfast: [8, 30], lunch: [12, 45], snack: [15, 30], dinner: [18, 60] };
@@ -140,7 +140,7 @@ export function mealPlanRoutes(app: FastifyInstance, db: DatabaseSync): void {
       for (const i of checkIngredients(index, full.ingredients)) {
         if (i.optional || (i.availability !== 'missing' && i.availability !== 'low')) continue;
         const key = matchKey(i.name);
-        const same = [...needs.entries()].find(([k, n]) => k.split('|')[0] === key && (n.quantity == null || i.quantity == null || convert(1, i.unit, n.unit) != null));
+        const same = [...needs.entries()].find(([k, n]) => k.split('|')[0] === key && (n.quantity == null || i.quantity == null || convertFor(1, i.unit, n.unit, i.name) != null));
         if (!same) {
           needs.set(`${key}|${needs.size}`, { name: i.name, quantity: i.quantity ?? null, unit: i.unit ?? null, titles: [full.title] });
           continue;
@@ -148,7 +148,7 @@ export function mealPlanRoutes(app: FastifyInstance, db: DatabaseSync): void {
         const n = same[1];
         if (!n.titles.includes(full.title)) n.titles.push(full.title);
         if (n.quantity == null || i.quantity == null) n.quantity = n.quantity ?? i.quantity ?? null;
-        else n.quantity = Math.round((n.quantity + (convert(i.quantity, i.unit, n.unit) ?? 0)) * 100) / 100;
+        else n.quantity = Math.round((n.quantity + (convertFor(i.quantity, i.unit, n.unit, i.name) ?? 0)) * 100) / 100;
         if (n.unit == null && i.unit) n.unit = i.unit;
       }
     }
@@ -164,7 +164,7 @@ export function mealPlanRoutes(app: FastifyInstance, db: DatabaseSync): void {
         if (onList) {
           // Already on the list with no amount, or we can't compare amounts: it's covered.
           if (onList.quantity == null || quantity == null) continue;
-          const have = convert(onList.quantity as number, onList.unit as string | null, n.unit);
+          const have = convertFor(onList.quantity as number, onList.unit as string | null, n.unit, n.name);
           if (have == null) continue;
           quantity = Math.round((quantity - have) * 100) / 100;
           if (quantity <= 0) continue;

@@ -86,6 +86,8 @@ export interface Item {
   isLow: boolean; markedLow: boolean; onShoppingList: boolean; updatedAt: string;
   /** When it went into the freezer. */
   frozenOn: string | null;
+  /** What one of it holds, e.g. each can is 15 oz (null from older servers, or when not set). */
+  sizeQuantity?: number | null; sizeUnit?: string | null;
 }
 
 /** Something the home has or has had: in the pantry now, bought before, or a pantry item since deleted. */
