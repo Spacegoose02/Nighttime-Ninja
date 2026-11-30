@@ -2,6 +2,15 @@
 
 Every release, newest first. The full notes for each one are on its [GitHub release page](https://github.com/Spacegoose02/Nighttime-Ninja/releases).
 
+## [0.25.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.25.0) - 2026-11-30
+
+Voice adds, real nutrition data, item sizes for I cooked this, and sharing recipes from your phone.
+
+- **Add to the list by voice:** "add milk and eggs to the Costco list" from Siri Shortcuts, Home Assistant Assist, or Google Assistant through Home Assistant. Setup is in [docs/voice.md](docs/voice.md).
+- **Real nutrition data:** recipe nutrition now comes from USDA FoodData Central, then Open Food Facts, with AI only filling gaps, so it works without AI set up. The meal plan shows calories and protein per day and weekly averages. Optional new setting `FDC_API_KEY` raises the USDA lookup limit; `NUTRITION_LOOKUPS=off` turns lookups off.
+- **Item sizes and unit conversions:** I cooked this takes the right amount from the pantry when units differ ("1/2 cup chopped onion" from "3 onions", a 15 oz can from beans kept by the ounce). Pantry items can have a size ("each jar holds 2 cups"). The same conversions improve the ready-to-cook check, cost estimates and the meal plan shopping list.
+- **Share recipes from your phone:** the installed web app shows up in the phone's Share menu and opens the recipe importer (Android and desktop Chrome; not supported by Safari on iPhone).
+
 ## [0.24.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.24.0) - 2026-11-30
 
 Shopping list alerts you can rely on, item suggestions while you add, and everything from 0.23.0 and 0.22.0.
