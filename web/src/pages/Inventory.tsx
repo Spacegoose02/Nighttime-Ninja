@@ -371,7 +371,7 @@ function ItemSizeFields({ f, set }: {
       <label className="field" style={{ flex: 1 }}>Each {one} holds
         <input inputMode="decimal" value={f.sizeQuantity} onChange={set('sizeQuantity')} placeholder={typical ? formatQuantity(typical.quantity) : 'e.g. 15'} />
       </label>
-      <label className="field" style={{ flex: 1 }}>Size unit
+      <label className="field" style={{ flex: 1 }}>Measured in
         <input value={f.sizeUnit} onChange={set('sizeUnit')} placeholder={typical?.unit ?? 'oz, cup, g…'} />
       </label>
       <p className="small muted" style={{ margin: 0, flexBasis: '100%' }}>
