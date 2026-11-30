@@ -3,7 +3,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import { homeCtx } from '../auth.ts';
 import { tx, type Row } from '../db.ts';
 import { config } from '../config.ts';
-import { HttpError, localDate, newId, num, str } from '../util.ts';
+import { HttpError, localDate, newId, num, parseJson, str } from '../util.ts';
+import { NUTRIENT_KEYS, type Nutrients } from '../nutrition.ts';
 import { checkIngredients, loadRecipe, stockIndex } from './recipes.ts';
 import { addShoppingItem, listFor } from './shopping.ts';
 import { listAdded } from '../push.ts';
@@ -28,10 +29,18 @@ function shape(r: Row) {
   return {
     id: r.id, date: r.date, slot: r.slot, recipeId: r.recipe_id, title: r.recipe_title ?? r.title,
     image: r.recipe_image ?? null, note: r.note, cookedAt: r.cooked_at, cookId: r.cook_id ?? null, cookName: r.cook_name ?? null,
+    nutrition: perServing(r.recipe_nutrition),
   };
 }
 
-const SELECT = `SELECT m.*, r.title AS recipe_title, r.image AS recipe_image, u.name AS cook_name
+/** One serving of the planned recipe's nutrition, for the day and week totals. */
+function perServing(raw: unknown): (Nutrients & { source: string }) | null {
+  const n = parseJson<Record<string, unknown> | null>(raw, null);
+  if (!n || typeof n.calories !== 'number') return null;
+  return { ...Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, num(n[k]) ?? 0])) as Nutrients, source: typeof n.source === 'string' ? n.source : 'ai' };
+}
+
+const SELECT = `SELECT m.*, r.title AS recipe_title, r.image AS recipe_image, r.nutrition AS recipe_nutrition, u.name AS cook_name
   FROM meal_plan m LEFT JOIN recipes r ON r.id = m.recipe_id LEFT JOIN users u ON u.id = m.cook_id`;
 
 /** A cook has to be someone in the home; anything else (or null) means nobody's picked. */

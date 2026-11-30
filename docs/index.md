@@ -54,8 +54,8 @@ Everything works with no outside accounts. A few extras switch on when you add a
 
 | Feature | Needs |
 | --- | --- |
-| Recipes, pantry, shopping lists, meal plan, kitchen tools, cook mode, live sync, offline list, reminders | Nothing |
-| Chef Gordy, Mixologist chat and Idea Zone, Plan my week, recipe from photos or videos, nutrition, receipt scanning | `ANTHROPIC_API_KEY`, or your own AI server (Ollama, LM Studio) with `AI_BASE_URL` |
+| Recipes, pantry, shopping lists, meal plan, kitchen tools, cook mode, live sync, offline list, reminders, nutrition from USDA and Open Food Facts data | Nothing (add a free `FDC_API_KEY` if you look up a lot of nutrition) |
+| Chef Gordy, Mixologist chat and Idea Zone, Plan my week, recipe from photos or videos, nutrition for ingredients the food databases don't know, receipt scanning | `ANTHROPIC_API_KEY`, or your own AI server (Ollama, LM Studio) with `AI_BASE_URL` |
 | Live Kroger prices and sale matching | `KROGER_CLIENT_ID` and `KROGER_CLIENT_SECRET` |
 | Google sign-in, Google Calendar sync | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `PUBLIC_URL` |
 | Barcode product details | Nothing (uses Open Food Facts) |

@@ -1,5 +1,6 @@
-// Gordy's bigger jobs: planning a week of meals, reading a recipe from a photo or a cooking video, and estimating
-// nutrition. Same Claude setup and per-person cap as the chats; all of it needs ANTHROPIC_API_KEY.
+// Gordy's bigger jobs: planning a week of meals, reading a recipe from a photo or a cooking video, and nutrition.
+// Same Claude setup and per-person cap as the chats; all of it needs ANTHROPIC_API_KEY except nutrition, which uses
+// food databases first and the AI only for gaps.
 import type Anthropic from '@anthropic-ai/sdk';
 import type { FastifyInstance } from 'fastify';
 import type { DatabaseSync } from 'node:sqlite';
@@ -8,7 +9,8 @@ import { tx, type Row } from '../db.ts';
 import { HttpError, localDate, newId, num, parseJson, str } from '../util.ts';
 import { guessItem } from '../../../shared/catalog.ts';
 import { ingredientMatches, matchKey } from '../../../shared/recipe.ts';
-import { ask, keepAlive, limitAi, textOf, requireAi } from '../claude.ts';
+import { aiAvailable, ask, keepAlive, limitAi, textOf, requireAi } from '../claude.ts';
+import { addInto, lookupIngredients, NUTRIENT_KEYS, type Nutrients, rounded, zero } from '../nutrition.ts';
 import { publicFetch } from '../security.ts';
 import { list, body, number, text } from '../schemas.ts';
 import { checkIngredients, loadRecipe, stockIndex } from './recipes.ts';
@@ -69,8 +71,8 @@ const RECIPES_SCHEMA = {
 
 const NUTRITION_SCHEMA = {
   type: 'object',
-  properties: Object.fromEntries(['calories', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'sugarG', 'sodiumMg'].map((k) => [k, { type: 'number' }])),
-  required: ['calories', 'proteinG', 'carbsG', 'fatG', 'fiberG', 'sugarG', 'sodiumMg'],
+  properties: Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, { type: 'number' }])),
+  required: [...NUTRIENT_KEYS],
   additionalProperties: false,
 } as const;
 
@@ -470,33 +472,54 @@ export function kitchenAiRoutes(app: FastifyInstance, db: DatabaseSync): void {
     return { checked, stocked };
   });
 
-  // Nutrition per serving, estimated by Claude from the ingredients. Kept on the recipe and clearly labeled as an estimate.
+  // Nutrition per serving. Real food data (USDA FoodData Central, then Open Food Facts) for every ingredient it can
+  // match and weigh; the AI estimates only what's left, when AI is set up. Kept on the recipe with where it came from.
   app.post('/api/homes/:homeId/recipes/:id/nutrition', async (req, reply) => {
     const ctx = homeCtx(db, req);
     const row = db.prepare('SELECT * FROM recipes WHERE id = ? AND home_id = ?').get((req.params as { id: string }).id, ctx.homeId) as Row | undefined;
     if (!row) throw new HttpError(404, 'Recipe not found');
     const r = loadRecipe(db, row);
     if (!r.ingredients.length) throw new HttpError(400, 'Add ingredients first');
-    requireAi(db);
-    limitAi(ctx);
+    const servings = r.servings ?? 4;
     await keepAlive(reply, async () => {
-      const res = await ask(db, {
-        system: 'You are a registered dietitian estimating nutrition from recipes using standard USDA values. Be realistic; round sensibly.',
-        messages: [{
-          role: 'user',
-          content: [
-            `Estimate nutrition for ONE serving of this recipe (it makes ${r.servings ?? 'an unknown number of'} servings; if unknown, assume 4).`,
-            'Skip optional ingredients. For "salt to taste" assume a modest amount.',
-            '', `Title: ${r.title}`, 'Ingredients:',
-            ...r.ingredients.filter((i) => !i.optional).map((i) => `- ${[i.quantity, i.unit, i.name].filter((x) => x != null && x !== '').join(' ')}${i.note ? `, ${i.note}` : ''}`),
-          ].join('\n'),
-        }],
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: NUTRITION_SCHEMA } },
-      });
-      const n = parsed<Record<string, unknown>>(res, 'math');
-      const nutrition = Object.fromEntries(NUTRITION_SCHEMA.required.map((k) => [k, Math.max(0, Math.round(num(n[k]) ?? 0))]));
-      db.prepare('UPDATE recipes SET nutrition = ? WHERE id = ?').run(JSON.stringify({ ...nutrition, servings: r.servings ?? 4, estimatedAt: new Date().toISOString() }), r.id);
-      return { ...nutrition, servings: r.servings ?? 4 };
+      const found = await lookupIngredients(db, r.ingredients);
+      const total = { ...found.total };
+      const ai = found.missing.length > 0 && aiAvailable();
+      if (ai) {
+        limitAi(ctx);
+        const res = await ask(db, {
+          system: 'You are a registered dietitian estimating nutrition from ingredient amounts using standard USDA values. Be realistic; round sensibly.',
+          messages: [{
+            role: 'user',
+            content: [
+              `These are some of the ingredients of "${r.title}". Estimate the TOTAL nutrition of exactly these amounts added together (not per serving).`,
+              ...found.missing.map((i) => `- ${[i.quantity, i.unit, i.name].filter((x) => x != null && x !== '').join(' ')}`),
+            ].join('\n'),
+          }],
+          output_config: { effort: 'low', format: { type: 'json_schema', schema: NUTRITION_SCHEMA } },
+        });
+        const n = parsed<Record<string, unknown>>(res, 'math');
+        addInto(total, Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, Math.max(0, num(n[k]) ?? 0)])) as Nutrients);
+      }
+      if (!found.counted.length && !ai) {
+        throw new HttpError(422, found.unavailable === 'rate-limit'
+          ? "USDA's free lookups are used up for this hour. Try again later, or add a free FDC_API_KEY to the server settings."
+          : found.unavailable === 'offline'
+            ? "Couldn't reach the USDA or Open Food Facts food databases. Check the server's internet connection."
+            : "Couldn't find these ingredients in the USDA or Open Food Facts data. Add amounts (like 1 cup or 200 g) and try again.");
+      }
+      const perServing = rounded(addInto(zero(), total, 1 / servings));
+      const nutrition = {
+        ...perServing, servings,
+        source: !ai ? 'data' : found.counted.length ? 'mixed' : 'ai',
+        counted: found.counted,
+        estimated: ai ? found.missing.map((i) => i.name) : [],
+        missing: ai ? [] : found.missing.map((i) => i.name),
+        skipped: found.skipped,
+        estimatedAt: new Date().toISOString(),
+      };
+      db.prepare('UPDATE recipes SET nutrition = ? WHERE id = ?').run(JSON.stringify(nutrition), r.id);
+      return nutrition;
     });
   });
 }
