@@ -5,7 +5,7 @@ nav_order: 10
 
 # Development
 
-Requires Node.js 24 or newer.
+Requires Node.js 24 or newer. Node 26 is recommended: it is what the Docker image ships and what CI tests on (the version is kept in `.nvmrc`).
 
 ```bash
 npm install
@@ -17,7 +17,7 @@ npm run typecheck
 
 | Folder | What's in it |
 | --- | --- |
-| `server/` | Fastify API using Node's built-in SQLite. TypeScript runs directly on Node 24, no build step. |
+| `server/` | Fastify API using Node's built-in SQLite. TypeScript runs directly on Node 24 or newer, no build step. |
 | `web/` | React + Vite app, plus the Capacitor Android config. |
 | `shared/` | Unit conversion, the standard recipe format and importers, item icons. Used by both. |
 | `apps/launcher/` | The “pick your server” page used by the Android and Windows apps. |

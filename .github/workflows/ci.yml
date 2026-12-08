@@ -15,8 +15,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
+          # The same Node major as the Docker image (Dockerfile FROM node:26), kept in .nvmrc.
+          node-version-file: .nvmrc
           cache: npm
+      # Dependabot bumps the Docker image's Node; this fails until .nvmrc is bumped to match, so CI tests what ships.
+      - name: CI uses the same Node as the Docker image
+        run: |
+          image=$(grep -m1 -oE '^FROM node:[0-9]+' Dockerfile | cut -d: -f2)
+          [ "$image" = "$(cat .nvmrc)" ] || { echo "::error::Dockerfile uses Node $image but .nvmrc says $(cat .nvmrc). Update .nvmrc."; exit 1; }
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run typecheck
@@ -26,3 +32,15 @@ jobs:
       # One real run through the app in a browser: first account, a home, the shopping list, the pantry.
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+
+  # Node 24 is still the minimum in package.json "engines", so the unit tests run on it too.
+  test-node-24:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test

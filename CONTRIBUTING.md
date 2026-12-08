@@ -11,7 +11,7 @@ Thanks for helping the raccoon. Bug reports, ideas, translations and code are al
 ## Sending a change
 
 1. Fork the repo and make a branch from `main`.
-2. Set up as in [docs/development.md](docs/development.md) (Node.js 24 or newer, then `npm install`).
+2. Set up as in [docs/development.md](docs/development.md) (Node.js 24 or newer, 26 recommended, then `npm install`).
 3. Make your change. Keep it focused on one thing.
 4. Run the same checks CI runs:
 
