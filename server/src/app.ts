@@ -32,6 +32,7 @@ import { backupRoutes } from './backup.ts';
 import { transferRoutes } from './routes/transfer.ts';
 import { mcpRoutes } from './mcp.ts';
 import { calendarSyncRoutes } from './gcal.ts';
+import { krogerCartRoutes } from './kroger.ts';
 import { denDutyRoutes } from './routes/denduty.ts';
 import { ssoRoutes } from './oidc.ts';
 import { apiDocsRoutes, collectRoutes } from './openapi.ts';
@@ -75,6 +76,7 @@ export async function buildApp(db: DatabaseSync, opts: { logger?: boolean; serve
   transferRoutes(app, db);
   mcpRoutes(app, db);
   calendarSyncRoutes(app, db);
+  krogerCartRoutes(app, db);
   denDutyRoutes(app, db);
   chefRoutes(app, db);
   sampleRoutes(app, db);

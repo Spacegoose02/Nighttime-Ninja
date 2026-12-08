@@ -9,6 +9,7 @@ import { useDialogs } from '../../components/Dialog.tsx';
 import { RaccoonAvatar } from '../../components/Raccoon.tsx';
 import { DietsAndAllergies } from './Diets.tsx';
 import { CalendarSync } from './CalendarSync.tsx';
+import { KrogerConnect } from '../../components/KrogerCart.tsx';
 import { DenDuty } from './DenDuty.tsx';
 
 const OPTIONAL_PAGES = [
@@ -171,6 +172,7 @@ export function HomeConnections() {
             ))}
           </div>
         )}
+        {stores?.krogerApi && <KrogerConnect isManager={isManager} />}
       </div>
 
       <DenDuty />

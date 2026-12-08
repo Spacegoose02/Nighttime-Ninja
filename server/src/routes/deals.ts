@@ -3,6 +3,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { homeCtx } from '../auth.ts';
 import type { Row } from '../db.ts';
 import { config } from '../config.ts';
+import { krogerGet, productImage, searchProducts } from '../kroger.ts';
 import { HttpError, str } from '../util.ts';
 
 export interface Store {
@@ -26,40 +27,6 @@ export const STORES: Store[] = [
   { id: 'publix', name: 'Publix', color: '#3b8132', search: (q) => `https://delivery.publix.com/store/publix/s?k=${encodeURIComponent(q)}`, weeklyAd: 'https://www.publix.com/savings/weekly-ad', coupons: 'https://www.publix.com/savings/digital-coupons' },
 ];
 
-let krogerToken: { value: string; expires: number } | null = null;
-
-async function kroger<T>(path: string): Promise<T> {
-  if (!config.kroger) throw new HttpError(404, 'Kroger is not set up on this server');
-  if (!krogerToken || krogerToken.expires < Date.now()) {
-    const res = await fetch('https://api.kroger.com/v1/connect/oauth2/token', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/x-www-form-urlencoded',
-        authorization: `Basic ${Buffer.from(`${config.kroger.clientId}:${config.kroger.clientSecret}`).toString('base64')}`,
-      },
-      body: 'grant_type=client_credentials&scope=product.compact',
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) throw new HttpError(502, 'Kroger sign-in failed. Check KROGER_CLIENT_ID and KROGER_CLIENT_SECRET.');
-    const j = (await res.json()) as { access_token: string; expires_in: number };
-    krogerToken = { value: j.access_token, expires: Date.now() + (j.expires_in - 60) * 1000 };
-  }
-  const res = await fetch(`https://api.kroger.com${path}`, {
-    headers: { authorization: `Bearer ${krogerToken.value}`, accept: 'application/json' },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) throw new HttpError(502, `Kroger answered ${res.status}`);
-  return (await res.json()) as T;
-}
-
-interface KrogerProduct {
-  productId: string;
-  description: string;
-  brand?: string;
-  images?: { perspective: string; sizes: { size: string; url: string }[] }[];
-  items?: { size?: string; price?: { regular: number; promo: number } }[];
-}
-
 export interface Deal {
   store: string;
   name: string;
@@ -73,12 +40,11 @@ export interface Deal {
 }
 
 async function krogerSearch(term: string, locationId: string, limit = 12): Promise<Deal[]> {
-  const j = await kroger<{ data: KrogerProduct[] }>(`/v1/products?filter.term=${encodeURIComponent(term)}&filter.locationId=${encodeURIComponent(locationId)}&filter.limit=${limit}`);
+  const j = await searchProducts(term, locationId, limit);
   return j.data.map((p) => {
     const item = p.items?.[0];
     const regular = item?.price?.regular || null;
     const promo = item?.price?.promo || null;
-    const front = p.images?.find((i) => i.perspective === 'front') ?? p.images?.[0];
     return {
       store: 'kroger',
       name: p.description,
@@ -87,7 +53,7 @@ async function krogerSearch(term: string, locationId: string, limit = 12): Promi
       price: regular,
       salePrice: promo && regular && promo < regular ? promo : null,
       onSale: !!(promo && regular && promo < regular),
-      image: front?.sizes.find((s) => s.size === 'medium')?.url ?? front?.sizes[0]?.url ?? null,
+      image: productImage(p),
       url: `https://www.kroger.com/p/${p.productId}`,
     };
   });
@@ -134,8 +100,8 @@ export function dealRoutes(app: FastifyInstance, db: DatabaseSync): void {
     if (!req.user && !req.tokenHomeId) throw new HttpError(401, 'Please sign in');
     const zip = str((req.query as Row).zip, 10);
     if (!zip || !/^\d{5}$/.test(zip)) throw new HttpError(400, 'Enter a 5-digit ZIP code');
-    const j = await kroger<{ data: { locationId: string; name: string; chain: string; address: { addressLine1: string; city: string; state: string } }[] }>(
-      `/v1/locations?filter.zipCode.near=${zip}&filter.limit=15`,
+    const j = await krogerGet<{ data: { locationId: string; name: string; chain: string; address: { addressLine1: string; city: string; state: string } }[] }>(
+      `/locations?filter.zipCode.near=${zip}&filter.limit=15`,
     );
     return j.data.map((l) => ({ id: l.locationId, name: l.name, chain: l.chain, address: `${l.address.addressLine1}, ${l.address.city}, ${l.address.state}` }));
   });

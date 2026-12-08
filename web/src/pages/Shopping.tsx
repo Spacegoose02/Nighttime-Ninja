@@ -14,6 +14,7 @@ import { Icon } from '../components/Icon.tsx';
 import { SwipeRow } from '../components/SwipeRow.tsx';
 import { t } from '../i18n.ts';
 import { Requests, useWaitingRequests } from '../components/Requests.tsx';
+import { KrogerCartDialog, type KrogerStatus } from '../components/KrogerCart.tsx';
 
 interface Suggestion { name: string; category: string; timesBought: number }
 interface Layout { name: string; categories: string[] }
@@ -145,6 +146,8 @@ export function Shopping() {
   const [stock, setStockState] = useState(() => { try { return localStorage.getItem(stockKey) !== 'off'; } catch { return true; } });
   const setStock = (on: boolean) => { setStockState(on); try { localStorage.setItem(stockKey, on ? 'on' : 'off'); } catch { /* private mode */ } };
   const [menu, setMenu] = useState(false);
+  const [kroger] = useLoad<KrogerStatus>(`${base}/kroger`);
+  const [toKroger, setToKroger] = useState(false);
   const [ai] = useLoad<{ available: boolean }>('/api/mixologist/status');
 
   const refresh = () => Promise.all([reload(), reloadSugg(), reloadLists()]);
@@ -313,11 +316,16 @@ export function Shopping() {
           <div className="row">
             <button onClick={() => { setMenu(false); setTimeout(() => window.print(), 50); }}><Icon name="print" /> {t('Print')}</button>
             <button onClick={() => { setMenu(false); void sendList(); }}><Icon name="share" /> {t('Send the list')}</button>
+            {kroger?.connected && kroger.storeSet && tab === 'list' && (
+              <button onClick={() => { setMenu(false); setToKroger(true); }}><Icon name="shopping" /> {t('Send to Kroger cart')}</button>
+            )}
             <span className="spacer" />
             <button className="primary" onClick={() => setMenu(false)}>{t('Done')}</button>
           </div>
         </Modal>
       )}
+
+      {toKroger && <KrogerCartDialog listId={listId} onClose={() => setToKroger(false)} />}
 
       {tab === 'list' ? (
         <>

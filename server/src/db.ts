@@ -443,6 +443,24 @@ const MIGRATIONS: string[] = [
   ALTER TABLE items ADD COLUMN size_quantity REAL;
   ALTER TABLE items ADD COLUMN size_unit TEXT;
   `,
+  // Send the shopping list to a Kroger cart: one connected Kroger account per home (its refresh token sealed with the
+  // session secret), and which product each item name was matched to last time.
+  `
+  CREATE TABLE kroger_links (
+    home_id TEXT PRIMARY KEY REFERENCES homes(id) ON DELETE CASCADE,
+    user_id TEXT,
+    refresh_token TEXT NOT NULL,
+    last_sent TEXT,
+    last_error TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE kroger_picks (
+    home_id TEXT NOT NULL REFERENCES homes(id) ON DELETE CASCADE,
+    name_key TEXT NOT NULL,
+    upc TEXT NOT NULL,
+    PRIMARY KEY (home_id, name_key)
+  );
+  `,
 ];
 
 export function openDb(dataDir: string): DatabaseSync {

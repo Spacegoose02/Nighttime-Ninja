@@ -31,7 +31,7 @@
 - **Homes**: create a home or join one with a code. **Home managers** run members and settings; **server admins** see everyone.
 - **Strong sign-in** that's safe to put on the internet: passwords (scrypt), **two-factor codes** with recovery codes, **passkeys**, **Google** (OIDC), invite-only sign-up, rate limiting, a list of signed-in devices you can sign out, and **pairing codes** for tablets. Name-only quick sign-in only works from your home network.
 - **US measurements**: metric amounts and °C are shown as cups, ounces, pounds and °F (or switch to metric).
-- **Deals**: live prices and sales from the Kroger API, plus one-tap search, weekly ads and coupons for Walmart, Food Lion, Kroger, BJ's, Sam's Club and more.
+- **Deals**: live prices and sales from the Kroger API, sending the shopping list to your Kroger cart for pickup or delivery, plus one-tap search, weekly ads and coupons for Walmart, Food Lion, Kroger, BJ's, Sam's Club and more.
 - **Chef Gordy**: an AI cook (Claude) that plans your week from what you have, answers cooking questions with web sources, reads your recipe book (only your household's), and saves recipes when you ask.
 - **Mixologist**: chat with an AI bartender (Claude) that knows what's in your bar and pantry, an **Idea Zone** that turns a drink style into recipes you can make now (or adds the one or two missing bottles to your list), your saved cocktails, and a bar measurement converter and batch scaler.
 - **Feed**: follow cooks' YouTube channels, blogs or any RSS feed and watch new videos in the app.
@@ -50,7 +50,7 @@ Everything works with no outside accounts. A few extras switch on when you add a
 | --- | --- |
 | Recipes, pantry, shopping lists, meal plan, kitchen tools, cook mode, live sync, offline list, reminders, nutrition from USDA and Open Food Facts data | Nothing (add a free `FDC_API_KEY` if you look up a lot of nutrition) |
 | Chef Gordy, Mixologist chat and Idea Zone, Plan my week, recipe from photos or videos, nutrition for ingredients the food databases don't know, receipt scanning | `ANTHROPIC_API_KEY`, or your own AI server (Ollama, LM Studio) with `AI_BASE_URL` |
-| Live Kroger prices and sale matching | `KROGER_CLIENT_ID` and `KROGER_CLIENT_SECRET` |
+| Live Kroger prices, sale matching and sending the list to a Kroger cart | `KROGER_CLIENT_ID` and `KROGER_CLIENT_SECRET` |
 | Google sign-in, Google Calendar sync | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `PUBLIC_URL` |
 | Single sign-on through your reverse proxy (Tinyauth, Authelia…) | `FORWARD_AUTH_HEADER` (see [docs/single-sign-on.md](docs/single-sign-on.md)) |
 | Barcode product details | Nothing (uses Open Food Facts) |
