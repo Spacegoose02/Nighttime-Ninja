@@ -6,7 +6,7 @@ import { homeCtx } from '../auth.ts';
 import type { Row } from '../db.ts';
 import { config } from '../config.ts';
 import { HttpError, localDate, newId } from '../util.ts';
-import { checkIngredients, loadRecipe, stockIndex } from './recipes.ts';
+import { checkIngredients, loadRecipe, loadRecipes, stockIndex } from './recipes.ts';
 import { LOW_SQL } from './inventory.ts';
 import { addShoppingItem, mainList } from './shopping.ts';
 import { body, text } from '../schemas.ts';
@@ -47,9 +47,9 @@ export function integrationRoutes(app: FastifyInstance, db: DatabaseSync): void 
       LEFT JOIN users u ON u.id = m.cook_id
       WHERE m.home_id = ? AND m.date = ? ORDER BY CASE m.slot WHEN 'breakfast' THEN 0 WHEN 'lunch' THEN 1 WHEN 'snack' THEN 2 ELSE 3 END`).all(ctx.homeId, today) as Row[];
     const index = stockIndex(db, ctx.homeId);
-    const ready = (db.prepare('SELECT * FROM recipes WHERE home_id = ?').all(ctx.homeId) as Row[])
-      .filter((r) => checkIngredients(index, loadRecipe(db, r).ingredients).every((i) => i.optional || i.availability === 'have' || i.availability === 'unknown'))
-      .map((r) => r.title as string);
+    const ready = loadRecipes(db, ctx.homeId, db.prepare('SELECT * FROM recipes WHERE home_id = ?').all(ctx.homeId) as Row[])
+      .filter((r) => checkIngredients(index, r.ingredients).every((i) => i.optional || i.availability === 'have' || i.availability === 'unknown'))
+      .map((r) => r.title);
     const dinner = meals.find((m) => m.slot === 'dinner');
     return {
       shopping_count: shopping.length,

@@ -1030,3 +1030,30 @@ test('food waste log, recipe variations and fridge stock-take', async () => {
   assert.equal(items.find((i) => i.name === 'Spinach')?.quantity, 3);
   assert.equal(items.find((i) => i.name === 'Frozen peas')?.location, 'Freezer');
 });
+
+test('the recipe list reads ingredients in bulk and keeps each recipe its own', async () => {
+  const { login, call } = await setup();
+  const alice = await login('Alice');
+  const { body: home } = await call(alice, 'POST', '/api/homes', { name: 'Den' });
+  const base = `/api/homes/${home.id}`;
+  const ing = (name: string) => ({ name, quantity: 1, unit: null, note: null, optional: false });
+  await call(alice, 'POST', `${base}/recipes`, { title: 'Toast', ingredients: [ing('bread'), ing('butter')], instructions: ['Toast it.'], tags: [] });
+  await call(alice, 'POST', `${base}/recipes`, { title: 'Water', ingredients: [], instructions: ['Pour.'], tags: [] });
+  await call(alice, 'POST', `${base}/recipes`, { title: 'Omelette', ingredients: [ing('eggs'), ing('milk'), ing('salt')], instructions: ['Cook.'], tags: [] });
+  await call(alice, 'POST', `${base}/items`, { name: 'bread', quantity: 1 });
+  await call(alice, 'POST', `${base}/items`, { name: 'butter', quantity: 1 });
+  const list = (await call(alice, 'GET', `${base}/recipes`)).body as { title: string; ingredientCount: number; ready: string }[];
+  assert.deepEqual(list.map((r) => [r.title, r.ingredientCount]), [['Omelette', 3], ['Toast', 2], ['Water', 0]]);
+  assert.equal(list.find((r) => r.title === 'Toast')?.ready, 'ready');
+  assert.notEqual(list.find((r) => r.title === 'Omelette')?.ready, 'ready');
+});
+
+test('answers are compressed for browsers that ask', async () => {
+  const { app, login } = await setup();
+  const alice = await login('Alice');
+  const res = await app.inject({ method: 'GET', url: '/api/openapi.json', headers: { ...alice, 'accept-encoding': 'gzip' } });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.headers['content-encoding'], 'gzip');
+  const plain = await app.inject({ method: 'GET', url: '/api/openapi.json', headers: alice });
+  assert.equal(plain.headers['content-encoding'], undefined);
+});
