@@ -24,7 +24,7 @@
   "devDependencies": {
     "@capacitor/android": "^8.6.2",
     "@capacitor/assets": "^4.0.0",
-    "@capacitor/cli": "^8.6.2",
+    "@capacitor/cli": "^9.1.0",
     "@capacitor/core": "^8.6.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
