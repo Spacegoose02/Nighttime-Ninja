@@ -19,7 +19,7 @@ const spec = JSON.parse(res.body);
 
 const json = `${JSON.stringify(spec, null, 2)}\n`;
 
-const cell = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const cell = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const typeOf = (s) => {
   if (!s) return '';
   if (s.enum) return s.enum.map((v) => `\`${v}\``).join(' / ');
