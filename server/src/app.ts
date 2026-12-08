@@ -3,6 +3,7 @@ import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
+import compress from '@fastify/compress';
 import type { DatabaseSync } from 'node:sqlite';
 import { config } from './config.ts';
 import { installAuth, registerAuthRoutes } from './auth.ts';
@@ -42,6 +43,9 @@ export async function buildApp(db: DatabaseSync, opts: { logger?: boolean; serve
   requireObjectBodies(app);
   const apiRoutes = collectRoutes(app);
   await app.register(cookie, { secret: config.sessionSecret });
+  // Shrinks scripts, styles and API answers about 3 times for anyone not behind a reverse proxy that already does it.
+  // Live updates and AI replies write to the socket directly, so they stream as before.
+  await app.register(compress, { global: true, threshold: 1024, encodings: ['br', 'gzip'] });
   installHardening(app);
   installAuth(app, db);
 
@@ -96,7 +100,16 @@ export async function buildApp(db: DatabaseSync, opts: { logger?: boolean; serve
 
   const hasWeb = opts.serveWeb !== false && fs.existsSync(path.join(config.webDist, 'index.html'));
   if (hasWeb) {
-    await app.register(fastifyStatic, { root: config.webDist, prefix: '/', wildcard: false });
+    await app.register(fastifyStatic, {
+      root: config.webDist,
+      prefix: '/',
+      wildcard: false,
+      // Built scripts and styles have a fingerprint in their names, so a browser can keep them for good.
+      // Everything else (the page itself, sw.js, icons) is checked each visit so a new release shows up.
+      setHeaders: (reply, file) => {
+        if (file.includes(`${path.sep}assets${path.sep}`)) reply.header('cache-control', 'public, max-age=31536000, immutable');
+      },
+    });
   }
   app.setNotFoundHandler((req, reply) => {
     if (req.url.startsWith('/api/') || req.method !== 'GET' || !hasWeb) {

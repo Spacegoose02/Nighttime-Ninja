@@ -158,23 +158,43 @@ const COMPOUNDS = [
 const formsOf = (words: string[]) => [...new Set(words.filter((w) => w in FORMS).map((w) => FORMS[w]))].sort().join(',');
 const compoundsIn = (words: string[]) => { const s = ` ${words.join(' ')} `; return COMPOUNDS.filter((c) => s.includes(` ${c} `)).join(','); };
 
+interface FoodName { words: string[]; joined: string; forms: string; compounds: string; core: string[] }
+
+// Matching runs every recipe ingredient against every pantry item and every swap on each recipe list, so the same few hundred
+// names get taken apart thousands of times. Keep the parsed form; the cache empties itself if it ever grows large.
+const parsed = new Map<string, FoodName>();
+function parseFood(name: string): FoodName {
+  let hit = parsed.get(name);
+  if (!hit) {
+    if (parsed.size > 5000) parsed.clear();
+    const words = foodWords(name);
+    hit = { words, joined: words.join(' '), forms: formsOf(words), compounds: compoundsIn(words), core: words.filter((w) => !GENERIC.has(w)) };
+    parsed.set(name, hit);
+  }
+  return hit;
+}
+
 function sameFood(want: string, have: string): boolean {
-  const a = foodWords(want);
-  const b = foodWords(have);
-  if (!a.length || !b.length) return false;
-  if (formsOf(a) !== formsOf(b) || compoundsIn(a) !== compoundsIn(b)) return false;
-  const coreA = a.filter((w) => !GENERIC.has(w));
-  const coreB = b.filter((w) => !GENERIC.has(w));
-  if (!coreA.length || !coreB.length) return a.join(' ') === b.join(' ');
-  const setA = new Set(coreA);
+  const a = parseFood(want);
+  const b = parseFood(have);
+  if (!a.words.length || !b.words.length) return false;
+  if (a.forms !== b.forms || a.compounds !== b.compounds) return false;
+  if (!a.core.length || !b.core.length) return a.joined === b.joined;
   // The pantry item may be the same or more general than the recipe asks for ("chicken thighs" covers "boneless chicken thighs";
   // a pantry "chicken" covers "chicken thighs"), but not something different that contains the word ("peanut butter" is not "butter").
-  return coreB.every((w) => setA.has(w));
+  return b.core.every((w) => a.core.includes(w));
 }
 
 /** True when a pantry item can stand in for a recipe ingredient. "X or Y" ingredients match either one. */
+const alternatives = new Map<string, string[]>();
 export function ingredientMatches(ingredient: string, pantryItem: string): boolean {
-  return ingredientAlternatives(ingredient).some((alt) => sameFood(alt, pantryItem));
+  let alts = alternatives.get(ingredient);
+  if (!alts) {
+    if (alternatives.size > 5000) alternatives.clear();
+    alts = ingredientAlternatives(ingredient);
+    alternatives.set(ingredient, alts);
+  }
+  return alts.some((alt) => sameFood(alt, pantryItem));
 }
 
 /** Parses ISO-8601 durations ("PT1H30M") or plain numbers/phrases into minutes. */

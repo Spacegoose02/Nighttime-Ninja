@@ -7,7 +7,7 @@ import { config } from '../config.ts';
 import type { Row } from '../db.ts';
 import { readRecipeArchive, toPaprika } from '../formats.ts';
 import { HttpError, str } from '../util.ts';
-import { loadRecipe, saveRecipe } from './recipes.ts';
+import { loadRecipes, saveRecipe } from './recipes.ts';
 import { saveImage } from './integrations.ts';
 
 export function transferRoutes(app: FastifyInstance, db: DatabaseSync): void {
@@ -39,7 +39,7 @@ export function transferRoutes(app: FastifyInstance, db: DatabaseSync): void {
   app.get('/api/homes/:homeId/export/paprika', async (req, reply) => {
     const ctx = homeCtx(db, req);
     const home = db.prepare('SELECT name FROM homes WHERE id = ?').get(ctx.homeId) as Row;
-    const recipes = (db.prepare('SELECT * FROM recipes WHERE home_id = ? ORDER BY title').all(ctx.homeId) as Row[]).map((r) => loadRecipe(db, r));
+    const recipes = loadRecipes(db, ctx.homeId, db.prepare('SELECT * FROM recipes WHERE home_id = ? ORDER BY title').all(ctx.homeId) as Row[]);
     const file = toPaprika(recipes, path.join(config.dataDir, 'uploads'));
     reply.header('content-type', 'application/zip');
     reply.header('content-disposition', `attachment; filename="${String(home.name).replace(/[^\w-]+/g, '-').toLowerCase() || 'recipes'}.paprikarecipes"`);

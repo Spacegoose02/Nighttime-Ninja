@@ -48,9 +48,11 @@ export function markNoPublicShare(db: DatabaseSync, id: string): void {
   db.prepare('UPDATE recipes SET no_public_share = 1, is_public = 0 WHERE id = ?').run(id);
 }
 
-export function loadRecipe(db: DatabaseSync, row: Row) {
-  const ingredients = (db.prepare('SELECT name, quantity, unit, note, optional FROM recipe_ingredients WHERE recipe_id = ? ORDER BY position').all(row.id as string) as Row[])
-    .map((i): Ingredient => ({ name: i.name as string, quantity: i.quantity as number | null, unit: i.unit as string | null, note: i.note as string | null, optional: !!i.optional }));
+const toIngredient = (i: Row): Ingredient => ({ name: i.name as string, quantity: i.quantity as number | null, unit: i.unit as string | null, note: i.note as string | null, optional: !!i.optional });
+
+/** One recipe with its ingredients. Pass `ingredients` when they were already read in bulk (see loadRecipes). */
+export function loadRecipe(db: DatabaseSync, row: Row, ingredients?: Ingredient[]) {
+  ingredients ??= (db.prepare('SELECT name, quantity, unit, note, optional FROM recipe_ingredients WHERE recipe_id = ? ORDER BY position').all(row.id as string) as Row[]).map(toIngredient);
   return {
     id: row.id as string,
     title: row.title as string,
@@ -70,6 +72,20 @@ export function loadRecipe(db: DatabaseSync, row: Row) {
     updatedAt: row.updated_at as string,
     ingredients,
   };
+}
+
+/** Many recipes from one home, reading every ingredient in a single query instead of one query per recipe. */
+export function loadRecipes(db: DatabaseSync, homeId: string, rows: Row[]) {
+  const byRecipe = new Map<string, Ingredient[]>();
+  const all = db.prepare(`SELECT ri.recipe_id, ri.name, ri.quantity, ri.unit, ri.note, ri.optional FROM recipe_ingredients ri
+    JOIN recipes r ON r.id = ri.recipe_id WHERE r.home_id = ? ORDER BY ri.recipe_id, ri.position`).all(homeId) as Row[];
+  for (const i of all) {
+    const id = i.recipe_id as string;
+    const list = byRecipe.get(id);
+    if (list) list.push(toIngredient(i));
+    else byRecipe.set(id, [toIngredient(i)]);
+  }
+  return rows.map((r) => loadRecipe(db, r, byRecipe.get(r.id as string) ?? []));
 }
 
 interface Stock { id: string; name: string; quantity: number; unit: string | null; sizes: ItemSize[] }
@@ -209,8 +225,8 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const eaters = homeEaters(db, ctx.homeId);
     const tools = homeTools(db, ctx.homeId);
     const purchases = latestPurchases(db, ctx.homeId);
-    const list = rows.map((r) => {
-      const full = loadRecipe(db, r);
+    const list = loadRecipes(db, ctx.homeId, rows).map((full, n) => {
+      const r = rows[n];
       const checked = withSwaps(index, checkIngredients(index, full.ingredients));
       const { status, missing } = readiness(checked);
       const cost = purchases.length ? recipeCost(full.ingredients, full.servings, purchases) : null;
