@@ -23,6 +23,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run budget
-      # One real run through the app in a browser: first account, a home, the shopping list, the pantry.
+      # Real runs through the app in a browser: sign-up, shopping and pantry, recipe import, "I cooked this",
+      # meal plan to shopping list, two-factor and passkey sign-in, sharing, accessibility.
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
