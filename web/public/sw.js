@@ -1,26 +1,48 @@
-// Service worker: makes the app installable and keeps the shopping list usable with no signal.
-// - The app itself (HTML, scripts, styles, pictures) is kept on the device and refreshed in the background.
-// - A few API answers the shopping list needs are kept as a fallback for when the network is gone.
+// Service worker: makes the app installable and keeps it usable with no signal.
+// - The app itself (HTML, scripts, styles) is saved on the device at install and refreshed in the background.
+// - The API answers the shopping list, pantry, recipes and meal plan need are kept as a fallback for when the network is gone,
+//   so a recipe opened before can be cooked from in a kitchen with no Wi-Fi.
+// - Photos (recipe pictures, pantry photos) are kept once seen; their names never change, so the saved copy is always right.
 // Everything else always goes to the server.
 const SHELL = 'nn-shell-v1';
 const API = 'nn-api';
+const IMAGES = 'nn-img';
 
-// Only what the shopping list needs to open offline. Signing out deletes these (see web/src/offline.ts).
+// Signing out deletes the API answers and photos (see web/src/offline.ts).
 const OFFLINE_API = [
   /^\/api\/me$/,
   /^\/api\/homes\/[^/]+$/,
   /^\/api\/homes\/[^/]+\/shopping$/,
   /^\/api\/homes\/[^/]+\/shopping\/suggestions$/,
   /^\/api\/homes\/[^/]+\/shopping\/lists$/,
+  /^\/api\/homes\/[^/]+\/items$/,
+  /^\/api\/homes\/[^/]+\/recipes$/,
+  /^\/api\/homes\/[^/]+\/recipes\/[^/]+$/,
+  /^\/api\/homes\/[^/]+\/mealplan$/,
+  /^\/api\/homes\/[^/]+\/ha\/summary$/,
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.add('/')).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const cache = await caches.open(SHELL);
+    await cache.add('/');
+    // Every page of the app, including the ones that load on demand (the build writes this list).
+    // Best effort: a failure here must not stop the update from installing.
+    try {
+      const res = await fetch('/precache.json', { cache: 'no-store' });
+      if (res.ok) {
+        const files = await res.json();
+        const have = new Set((await cache.keys()).map((k) => new URL(k.url).pathname));
+        await cache.addAll(files.filter((f) => !have.has(f)));
+      }
+    } catch { /* offline or an older server: pages are still saved as they're opened */ }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key !== SHELL && key !== API) await caches.delete(key);
+    for (const key of await caches.keys()) if (key !== SHELL && key !== API && key !== IMAGES) await caches.delete(key);
     await self.clients.claim();
   })());
 });
@@ -39,9 +61,19 @@ async function networkFirst(request, cacheName, fallbackUrl) {
 }
 
 // Each release brings new script and style files; keep the newest ones and let old releases fall away.
-async function trim(cache, max = 80) {
+async function trim(cache, max = 120) {
   const keys = (await cache.keys()).filter((k) => new URL(k.url).pathname !== '/');
   for (const key of keys.slice(0, Math.max(0, keys.length - max))) await cache.delete(key);
+}
+
+// Uploaded photos get a new random name whenever they change, so a saved copy never goes stale.
+async function cacheFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok && res.type === 'basic') void cache.put(request, res.clone()).then(() => trim(cache, 300));
+  return res;
 }
 
 async function staleWhileRevalidate(request) {
@@ -68,7 +100,10 @@ self.addEventListener('fetch', (event) => {
     if (OFFLINE_API.some((re) => re.test(url.pathname))) event.respondWith(networkFirst(req, API));
     return;
   }
-  if (url.pathname.startsWith('/uploads/')) return;
+  if (url.pathname.startsWith('/uploads/')) {
+    event.respondWith(cacheFirst(req, IMAGES));
+    return;
+  }
   // Pages: always the newest from the server, or the saved copy of the app when offline.
   if (req.mode === 'navigate') {
     event.respondWith(networkFirst(req, SHELL, '/'));
