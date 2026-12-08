@@ -7,13 +7,15 @@ import { minutes } from '../format.ts';
 import { recipeEmoji, recipeTint } from '../recipeArt.ts';
 import { Icon } from '../components/Icon.tsx';
 import { dollars } from '../components/Spending.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
+import { t } from '../i18n.ts';
 
 export const READY_LABEL = { ready: ['ok', '✅ Ready to cook'], almost: ['warn', '🟡 Almost'], missing: ['bad', 'Missing items'] } as const;
 
 export function Recipes() {
   const { base } = useApp();
   const [params, setParams] = useSearchParams();
-  const [recipes] = useLoad<RecipeSummary[]>(`${base}/recipes`);
+  const [recipes, reload, loadError] = useLoad<RecipeSummary[]>(`${base}/recipes`);
   const [q, setQ] = useUrlState('q');
   const readyOnly = params.get('ready') === '1';
   const useUp = params.get('useup') === '1';
@@ -45,6 +47,9 @@ export function Recipes() {
     (!maxMinutes || (r.totalMinutes != null && r.totalMinutes <= maxMinutes)) && (!tag || r.tags.includes(tag)));
   // Using up the most food that's about to go off comes first.
   if (useUp) shown.sort((a, b) => b.usesExpiring.length - a.usesExpiring.length);
+  const filtered = !!(q || readyOnly || useUp || favs || gearOnly || collection || maxMinutes || tag);
+  const clearFilters = () => setParams(new URLSearchParams());
+  const none = !!recipes && !recipes.length;
   const toggle = (key: 'ready' | 'useup' | 'fav' | 'gear', on: boolean) => {
     const next = new URLSearchParams(params);
     if (on) next.delete(key); else next.set(key, '1');
@@ -59,7 +64,7 @@ export function Recipes() {
         <Link className="btn" to="/recipes/import"><Icon name="download" /> Import</Link>
         <Link className="btn primary" to="/recipes/new"><Icon name="add" /> New</Link>
       </div>
-      <div className="row">
+      {!none && <div className="row">
         <input placeholder="Search recipes or tags" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 380 }} />
         <button className={`chip${readyOnly ? ' on' : ''}`} onClick={() => toggle('ready', readyOnly)}>✅ Ready to cook</button>
         <button className={`chip${useUp ? ' on' : ''}`} onClick={() => toggle('useup', useUp)}>⏳ Use it up</button>
@@ -68,7 +73,7 @@ export function Recipes() {
         {[30, 60].map((m) => (
           <button key={m} className={`chip${maxMinutes === m ? ' on' : ''}`} onClick={() => setParam('time', maxMinutes === m ? null : String(m))}>⏱ {m} min or less</button>
         ))}
-      </div>
+      </div>}
       {!!collections.length && (
         <div className="chips">
           {collections.map((c) => (
@@ -81,11 +86,29 @@ export function Recipes() {
           {tags.map((t) => <button key={t} className={`chip${tag === t ? ' on' : ''}`} onClick={() => setTag(tag === t ? null : t)}>{t}</button>)}
         </div>
       )}
-      {useUp && recipes && !shown.length && (
-        <div className="card">None of your recipes use what's expiring soon. <Link to="/chef?ask=useup">Ask Gordy for an idea</Link>.</div>
+      {!recipes && loadError && (
+        <EmptyState art="📡" title={t("Couldn't load your recipes")} actions={<button onClick={() => void reload()}>{t('Try again')}</button>}>
+          {navigator.onLine ? loadError : t("You're offline, and this list wasn't saved on this device yet.")}
+        </EmptyState>
       )}
-      {recipes && !recipes.length && (
-        <div className="card">No recipes yet. Add one, paste a link, or bring everything over from KitchenOwl with <Link to="/recipes/import">Import</Link>.</div>
+      {useUp && !!recipes?.length && !shown.length && (
+        <EmptyState art="⏳" title={t('Nothing uses what is expiring')}
+          actions={<><Link className="btn" to="/chef?ask=useup">👨‍🍳 {t('Ask Gordy for an idea')}</Link><button className="ghost" onClick={clearFilters}>{t('Show all recipes')}</button></>}>
+          {t("None of your recipes use what's expiring soon.")}
+        </EmptyState>
+      )}
+      {!useUp && filtered && !!recipes?.length && !shown.length && (
+        <EmptyState art="🔍" title={t('No recipes match')} actions={<button onClick={clearFilters}>{t('Clear search and filters')}</button>} />
+      )}
+      {none && (
+        <EmptyState art="📖" title={t('Your recipe book is empty')}
+          actions={<>
+            <Link className="btn primary" to="/recipes/new"><Icon name="add" /> {t('Write a recipe')}</Link>
+            <Link className="btn" to="/recipes/import"><Icon name="download" /> {t('Import from a link')}</Link>
+            <Link className="btn" to="/recipes/community"><Icon name="globe" /> {t('Browse shared recipes')}</Link>
+          </>}>
+          {t('Write one, paste a link from any recipe site, or bring everything over from KitchenOwl or Paprika.')}
+        </EmptyState>
       )}
       <div className="recipe-grid">
         {shown.map((r) => {

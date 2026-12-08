@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Modal } from '../components/Dialog.tsx';
 import { BarcodeScanner } from '../components/BarcodeScanner.tsx';
 import { StockTake } from '../components/StockTake.tsx';
@@ -7,6 +7,8 @@ import { dollars } from '../components/Spending.tsx';
 import { api, fileToDataUrl, freezerMonths, tileState, type Item, type PastItem } from '../api.ts';
 import { ItemSuggest } from '../components/ItemSuggest.tsx';
 import { useApp, useLoad } from '../state.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
+import { t } from '../i18n.ts';
 import { useListPicker } from '../components/ListPicker.tsx';
 import { IconPicker } from '../components/IconPicker.tsx';
 import { useUrlState } from '../urlState.ts';
@@ -292,7 +294,7 @@ export function Inventory() {
 
       {tab === 'items' ? (
         <>
-          <div className="row">
+          {!!items?.length && <><div className="row">
             <input placeholder="Search the pantry" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 380 }} />
             <button className={`chip${lowOnly ? ' on' : ''}`} onClick={() => toggle('low')}>⚠️ Running low</button>
             <button className={`chip${outOnly ? ' on' : ''}`} onClick={() => toggle('out')}>🚫 Out of stock</button>
@@ -304,8 +306,21 @@ export function Inventory() {
           </div>
           <div className="chips">
             {locations.map((l) => <button key={l} className={`chip${loc === l ? ' on' : ''}`} onClick={() => setLoc(l)}>{l}</button>)}
-          </div>
-          {items && !items.length && <div className="card">Your pantry is empty. Add items, check things off your shopping list, or import from KitchenOwl in Recipes → Import.</div>}
+          </div></>}
+          {items && !items.length && (
+            <EmptyState art="🥫" title={t('Your pantry is empty')}
+              actions={<>
+                <button className="primary" onClick={() => setEditing('new')}>＋ {t('Add item')}</button>
+                <button onClick={() => setScanning(true)}>📷 {t('Scan a barcode')}</button>
+                <Link className="btn" to="/recipes/import">{t('Import from KitchenOwl')}</Link>
+              </>}>
+              {t('Add what you have, scan barcodes, or check things off your shopping list and they land here.')}
+            </EmptyState>
+          )}
+          {!!items?.length && !byCategory.length && (
+            <EmptyState art="🔍" title={t('Nothing matches')}
+              actions={<button onClick={() => { setParams(new URLSearchParams()); }}>{t('Clear search and filters')}</button>} />
+          )}
           {byCategory.map(([cat, list]) => (
             <section key={cat} className="stack">
               <h2 style={{ marginTop: 8 }}>{cat}</h2>

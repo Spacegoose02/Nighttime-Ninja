@@ -16,6 +16,7 @@ import { TimerBar } from './components/Timers.tsx';
 import { Icon, type IconName } from './components/Icon.tsx';
 import { CommandBar } from './components/CommandBar.tsx';
 import { OfflineBanner } from './components/OfflineBanner.tsx';
+import { EmptyState } from './components/EmptyState.tsx';
 import { t } from './i18n.ts';
 import { hasRememberedShare } from './share.ts';
 
@@ -174,7 +175,11 @@ export function App() {
             <Route path="/feed" element={<Feed />} />
             <Route path="/settings/*" element={<Settings />} />
             <Route path="/home/new" element={<HomeSetup inline />} />
-            <Route path="*" element={<div className="card">{t('That page wandered off.')} <NavLink to="/">{t('Go home')}</NavLink></div>} />
+            <Route path="*" element={
+              <EmptyState title={t('That page wandered off.')} actions={<NavLink className="btn primary" to="/">{t('Go home')}</NavLink>}>
+                {t('The link may be old, or the page moved. Everything else is right where you left it.')}
+              </EmptyState>
+            } />
           </Routes>
         </Suspense>
       </main>

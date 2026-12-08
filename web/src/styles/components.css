@@ -162,3 +162,10 @@ button.danger-fill { background: var(--danger); color: #fff; border-color: trans
   background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--text);
   border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
 }
+
+/* "Nothing here yet" cards (components/EmptyState.tsx). */
+.empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2); padding: var(--space-5) var(--space-4); }
+.empty-state h2 { margin: 0; }
+.empty-state p { margin: 0; max-width: 46ch; }
+.empty-art { font-size: 3rem; line-height: 1; display: grid; place-items: center; }
+.empty-actions { justify-content: center; margin-top: var(--space-2); }

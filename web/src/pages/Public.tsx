@@ -5,6 +5,8 @@ import { useApp, useLoad } from '../state.tsx';
 import { useUrlState } from '../urlState.ts';
 import { amount, minutes } from '../format.ts';
 import { RaccoonAvatar } from '../components/Raccoon.tsx';
+import { EmptyState } from '../components/EmptyState.tsx';
+import { t } from '../i18n.ts';
 
 type PublicRecipeData = Omit<RecipeFull, 'id' | 'status' | 'missing'>;
 
@@ -21,8 +23,17 @@ export function PublicRecipe() {
     nav(`/recipes/${id}`);
   }
 
-  if (error) return <div className="center-screen"><div className="card">That recipe isn't shared anymore.</div></div>;
-  if (!r) return null;
+  if (error) {
+    return (
+      <div className="center-screen">
+        <EmptyState title={t("That recipe isn't shared anymore")}
+          actions={<Link className="btn primary" to="/">{me ? t('Open my kitchen') : t('Sign in or make an account')}</Link>}>
+          {t('Whoever shared it may have stopped sharing it or deleted it. Ask them for a new link.')}
+        </EmptyState>
+      </div>
+    );
+  }
+  if (!r) return <div className="center-screen"><RaccoonAvatar variant="chef" size={72} title={t('Loading')} /></div>;
   return (
     <div className="main" style={{ margin: '0 auto', maxWidth: 900 }}>
       <div className="stack">
