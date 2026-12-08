@@ -160,22 +160,45 @@ function AdminMixologist() {
   );
 }
 
-interface Backups { dir: string; backups: { name: string; kind: 'nightly' | 'upgrade' | 'manual'; size: number; createdAt: string }[] }
-const KIND = { nightly: 'Nightly', upgrade: 'Before an upgrade', manual: 'Made by hand' } as const;
+type Backup = { name: string; kind: 'nightly' | 'upgrade' | 'manual' | 'restore'; size: number; createdAt: string };
+interface Backups { dir: string; backups: Backup[] }
+const KIND = { nightly: 'Nightly', upgrade: 'Before an upgrade', manual: 'Made by hand', restore: 'Before a restore' } as const;
 
-/** Server admin: the automatic database backups, with a download link for each. */
+/** Server admin: the automatic database backups, with a download link and a Restore button for each. */
 function AdminBackups() {
   const { toast } = useApp();
+  const dialogs = useDialogs();
   const [data, reload] = useLoad<Backups>('/api/admin/backups');
+  const [busy, setBusy] = useState<string | null>(null);
   if (!data) return null;
   const now = async () => { await api('/api/admin/backups', { method: 'POST', body: {} }); await reload(); toast('Backup made'); };
+  const restore = async (b: Backup) => {
+    const when = new Date(b.createdAt).toLocaleString();
+    const ok = await dialogs.confirm(
+      `Restore the backup from ${when}? Everything on this server goes back to how it was then, for every home and person. `
+      + 'Changes made since are set aside in a new "Before a restore" backup, so you can undo this by restoring that one. '
+      + 'Photos are not touched. You may need to sign in again.',
+      { okLabel: 'Restore', danger: true },
+    );
+    if (!ok) return;
+    setBusy(b.name);
+    try {
+      await api(`/api/admin/backups/${encodeURIComponent(b.name)}/restore`, { method: 'POST', body: {} });
+    } catch (e) {
+      setBusy(null);
+      toast((e as Error).message);
+      return;
+    }
+    // Everything the app has loaded is now out of date: start fresh.
+    location.reload();
+  };
   return (
     <div className="stack">
       <h2>Backups</h2>
       <p className="small muted" style={{ margin: 0 }}>
         The database is copied every night (last 7 kept) and before every upgrade (last 3 kept), into <code>{data.dir}</code>.
         Photos live in the <code>uploads</code> folder next to it; back that up with the rest of your data folder.
-        To restore, stop the server, replace <code>nighttime-ninja.db</code> with a backup, and start it again.
+        Restore puts the whole server back to a backup, after saving how things are now so it can be undone.
       </p>
       <div className="row"><button onClick={now}>Back up now</button></div>
       {data.backups.length === 0 ? <p className="small muted" style={{ margin: 0 }}>No backups yet. The first nightly one is made a minute after the server starts.</p> : (
@@ -183,7 +206,10 @@ function AdminBackups() {
           {data.backups.map((b) => (
             <li key={b.name} className="row small" style={{ justifyContent: 'space-between' }}>
               <span>{new Date(b.createdAt).toLocaleString()} <span className="muted">· {KIND[b.kind]} · {(b.size / 1048576).toFixed(1)} MB</span></span>
-              <a href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download>Download</a>
+              <span className="row" style={{ gap: 12 }}>
+                <a href={`/api/admin/backups/${encodeURIComponent(b.name)}`} download>Download</a>
+                <button className="ghost danger" disabled={busy != null} onClick={() => void restore(b)}>{busy === b.name ? 'Restoring…' : 'Restore'}</button>
+              </span>
             </li>
           ))}
         </ul>
