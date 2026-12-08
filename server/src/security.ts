@@ -167,15 +167,34 @@ export function isPrivateAddress(ip: string): boolean {
   return false;
 }
 
+/**
+ * Ranges a server-side fetch must never reach. net.BlockList compares addresses as numbers, so every way of writing
+ * an IPv6 address (and IPv4-mapped forms such as ::ffff:7f00:1, which is 127.0.0.1) is caught, not just the usual
+ * spelling.
+ */
+const BLOCKED = (() => {
+  const b = new net.BlockList();
+  for (const [addr, bits] of [
+    ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+    ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3],
+  ] as const) b.addSubnet(addr, bits, 'ipv4');
+  for (const [addr, bits] of [
+    ['::', 128], ['::1', 128],
+    ['::', 96], // IPv4-compatible (deprecated): ::7f00:1
+    ['64:ff9b::', 96], ['64:ff9b:1::', 48], // NAT64: the gateway would forward it to the embedded IPv4 address
+    ['2002::', 16], // 6to4, which also embeds an IPv4 address
+    ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8],
+  ] as const) b.addSubnet(addr, bits, 'ipv6');
+  return b;
+})();
+
 /** Addresses a server-side fetch must never reach: the home network plus "this host", multicast and reserved ranges. */
 export function isBlockedAddress(ip: string): boolean {
-  const v = ip.replace(/^::ffff:/i, '');
+  const v = ip.replace(/^\[|\]$/g, '').replace(/%.*$/, '');
   if (isPrivateAddress(v)) return true;
-  if (net.isIPv4(v)) {
-    const first = Number(v.split('.')[0]);
-    return first === 0 || first >= 224;
-  }
-  return v === '::' || /^ff/i.test(v) || /^fe[c-f]/i.test(v);
+  if (net.isIPv4(v)) return BLOCKED.check(v, 'ipv4');
+  if (net.isIPv6(v)) return BLOCKED.check(v, 'ipv6');
+  return true; // not an IP address at all: refuse rather than guess
 }
 
 /**

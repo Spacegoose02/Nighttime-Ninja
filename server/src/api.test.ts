@@ -561,7 +561,10 @@ test('AI chat history starts empty and the chat route needs a Claude key', async
 
 test('recipe import and feeds refuse links into the home network, even through a redirect', async () => {
   const { isBlockedAddress, publicFetch } = await import('./security.ts');
-  for (const ip of ['127.0.0.1', '10.0.0.5', '192.168.1.1', '172.20.0.1', '169.254.169.254', '0.0.0.0', '::1', '::ffff:192.168.1.1', 'fd00::1', 'ff02::1']) {
+  for (const ip of ['127.0.0.1', '10.0.0.5', '192.168.1.1', '172.20.0.1', '169.254.169.254', '0.0.0.0', '::1', '::ffff:192.168.1.1', 'fd00::1', 'ff02::1',
+    // The same private addresses written other ways: hex IPv4-mapped, IPv4-compatible, NAT64, 6to4, long form.
+    '::ffff:7f00:1', '::ffff:a9fe:a9fe', '::ffff:c0a8:101', '::7f00:1', '64:ff9b::7f00:1', '2002:7f00:1::1',
+    '0:0:0:0:0:ffff:7f00:1', '0000:0000:0000:0000:0000:0000:0000:0001', 'fe80::1%eth0']) {
     assert.equal(isBlockedAddress(ip), true, ip);
   }
   for (const ip of ['93.184.216.34', '2606:4700::1111']) assert.equal(isBlockedAddress(ip), false, ip);
@@ -574,6 +577,9 @@ test('recipe import and feeds refuse links into the home network, even through a
   assert.match(imp.body.error, /private network/);
   const feed = await call(a, 'POST', `/api/homes/${home.id}/feeds`, { url: 'http://[::1]:8080/feed.xml' });
   assert.equal(feed.status, 400);
+  const mapped = await call(a, 'POST', `/api/homes/${home.id}/recipes/import`, { url: 'http://[::ffff:127.0.0.1]:8080/api/health' });
+  assert.equal(mapped.status, 400);
+  assert.match(mapped.body.error, /private network/);
 
   const realFetch = globalThis.fetch;
   const hits: string[] = [];
