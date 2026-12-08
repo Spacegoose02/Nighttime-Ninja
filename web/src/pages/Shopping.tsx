@@ -259,6 +259,8 @@ export function Shopping() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, home, layout]);
   const checked = (items ?? []).filter((i) => i.checked);
+  // Who added what only matters when more than one person shares the home.
+  const shared = (home?.members.length ?? 0) > 1;
 
   /** Hands the list to someone else (a text, a note, a grocery app) through the phone's share sheet, or copies it. */
   async function sendList() {
@@ -278,6 +280,8 @@ export function Shopping() {
     <div className="stack shopping" style={{ maxWidth: 1000 }}>
       <div className="topbar">
         <h1>{t('Shopping')}</h1>
+        {/* Before the tabs, so on a phone it stays on the title's row instead of wrapping onto a row of its own. */}
+        <button className="ghost icon" aria-label={t('List options')} aria-haspopup="dialog" title={t('List options')} onClick={() => setMenu(true)}><Icon name="menu" /></button>
         <div className="chips" role="tablist" aria-label={t('Shopping views')}>
           <button role="tab" aria-selected={tab === 'list'} className={`chip${tab === 'list' ? ' on' : ''}`} onClick={() => setTab('list')}>{t('List')}</button>
           <button role="tab" aria-selected={tab === 'requests'} className={`chip${tab === 'requests' ? ' on' : ''}`} onClick={() => setTab('requests')}>
@@ -286,7 +290,6 @@ export function Shopping() {
           <button role="tab" aria-selected={tab === 'history'} className={`chip${tab === 'history' ? ' on' : ''}`} onClick={() => setTab('history')}>{t('History')}</button>
           <button role="tab" aria-selected={tab === 'spending'} className={`chip${tab === 'spending' ? ' on' : ''}`} onClick={() => setTab('spending')}>{t('Spending')}</button>
         </div>
-        <button className="ghost icon" aria-label={t('List options')} aria-haspopup="dialog" title={t('List options')} onClick={() => setMenu(true)}><Icon name="menu" /></button>
       </div>
 
       {menu && (
@@ -376,7 +379,7 @@ export function Shopping() {
                     <span style={{ fontSize: '1.5rem' }} aria-hidden>{guessItem(i.name).icon}</span>
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 600 }}>{itemAmount(i.quantity, i.unit, me?.user.units) && <span>{itemAmount(i.quantity, i.unit, me?.user.units)} </span>}{i.name}</div>
-                      {(i.note || i.addedBy || i.lastPrice != null) && <div className="small muted">{[i.note, i.addedBy && t('added by {name}', { name: i.addedBy }), i.lastPrice != null && t('last paid {price}', { price: dollars(i.lastPrice) })].filter(Boolean).join(' · ')}</div>}
+                      {(i.note || (shared && i.addedBy) || i.lastPrice != null) && <div className="small muted">{[i.note, i.addedBy && shared && t('added by {name}', { name: i.addedBy }), i.lastPrice != null && t('last paid {price}', { price: dollars(i.lastPrice) })].filter(Boolean).join(' · ')}</div>}
                     </div>
                     {many && <button className="ghost icon" aria-label={t('Move {item} to another list', { item: i.name })} title={t('Move to another list')} disabled={i.id.startsWith('pending-')} onClick={() => setMoving(i)}><Icon name="move" /></button>}
                     <button className="ghost icon" aria-label={t('Remove {item}', { item: i.name })} title={t('Remove')} disabled={i.id.startsWith('pending-')} onClick={() => remove(i)}><Icon name="close" /></button>

@@ -212,6 +212,19 @@ async function fetchPage(url: string): Promise<string> {
   return text.slice(0, 3_000_000);
 }
 
+interface Deleted { homeId: string; at: number; recipe: Row; ingredients: Row[]; cooks: Row[]; meals: string[] }
+
+/** Recently deleted recipes, kept in memory for a few minutes so the Undo button can bring them back. */
+const recentlyDeleted = new Map<string, Deleted>();
+const UNDO_MS = 10 * 60_000;
+
+/** Puts back a row read with SELECT *, so its column names come from the database itself. */
+function insertRow(db: DatabaseSync, table: string, row: Row): void {
+  const cols = Object.keys(row);
+  db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
+    .run(...cols.map((c) => row[c] as string | number | null));
+}
+
 export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
   app.get('/api/homes/:homeId/recipes', async (req) => {
     const ctx = homeCtx(db, req);
@@ -306,8 +319,41 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
 
   app.delete('/api/homes/:homeId/recipes/:id', async (req) => {
     const ctx = homeCtx(db, req);
-    db.prepare('DELETE FROM recipes WHERE id = ? AND home_id = ?').run((req.params as { id: string }).id, ctx.homeId);
-    return { ok: true };
+    const id = (req.params as { id: string }).id;
+    const recipe = db.prepare('SELECT * FROM recipes WHERE id = ? AND home_id = ?').get(id, ctx.homeId) as Row | undefined;
+    if (!recipe) return { ok: true };
+    const snapshot: Deleted = {
+      homeId: ctx.homeId,
+      at: Date.now(),
+      recipe,
+      ingredients: db.prepare('SELECT * FROM recipe_ingredients WHERE recipe_id = ?').all(id) as Row[],
+      cooks: db.prepare('SELECT * FROM recipe_cooks WHERE recipe_id = ?').all(id) as Row[],
+      meals: (db.prepare('SELECT id FROM meal_plan WHERE recipe_id = ?').all(id) as Row[]).map((m) => m.id as string),
+    };
+    db.prepare('DELETE FROM recipes WHERE id = ? AND home_id = ?').run(id, ctx.homeId);
+    const undo = randomToken();
+    for (const [k, v] of recentlyDeleted) if (Date.now() - v.at > UNDO_MS) recentlyDeleted.delete(k);
+    recentlyDeleted.set(undo, snapshot);
+    return { ok: true, undo };
+  });
+
+  // Undo for a delete: puts the recipe back exactly as it was (same link, photo, ratings, cook history and meal plan spots).
+  app.post('/api/homes/:homeId/recipes/restore', { schema: body({ undo: text }, ['undo']) }, async (req) => {
+    const ctx = homeCtx(db, req);
+    const token = String((req.body as Row).undo ?? '');
+    const d = recentlyDeleted.get(token);
+    if (!d || d.homeId !== ctx.homeId || Date.now() - d.at > UNDO_MS) throw new HttpError(410, 'Too late to undo that delete');
+    const id = d.recipe.id as string;
+    if (db.prepare('SELECT 1 FROM recipes WHERE id = ?').get(id)) throw new HttpError(409, 'That recipe is already back');
+    tx(db, () => {
+      insertRow(db, 'recipes', d.recipe);
+      for (const i of d.ingredients) insertRow(db, 'recipe_ingredients', i);
+      for (const c of d.cooks) insertRow(db, 'recipe_cooks', c);
+      const relink = db.prepare('UPDATE meal_plan SET recipe_id = ? WHERE id = ? AND home_id = ? AND recipe_id IS NULL');
+      for (const m of d.meals) relink.run(id, m, ctx.homeId);
+    });
+    recentlyDeleted.delete(token);
+    return { id };
   });
 
   // Parse without saving (preview), or save when save=true.

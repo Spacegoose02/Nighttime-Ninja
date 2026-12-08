@@ -1057,3 +1057,35 @@ test('answers are compressed for browsers that ask', async () => {
   const plain = await app.inject({ method: 'GET', url: '/api/openapi.json', headers: alice });
   assert.equal(plain.headers['content-encoding'], undefined);
 });
+
+test('a deleted recipe can be put back exactly as it was', async () => {
+  const { login, call } = await setup();
+  const alice = await login('Alice');
+  const bob = await login('Bob');
+  const { body: home } = await call(alice, 'POST', '/api/homes', { name: 'Den' });
+  const { body: other } = await call(bob, 'POST', '/api/homes', { name: 'Other' });
+  const base = `/api/homes/${home.id}`;
+  const { body: r } = await call(alice, 'POST', `${base}/recipes`, { title: 'Toast', ingredients: [{ name: 'bread', quantity: 2, unit: null, note: null, optional: false }], instructions: ['Toast it.'], tags: ['breakfast'] });
+  await call(alice, 'PATCH', `${base}/recipes/${r.id}/meta`, { favorite: true, rating: 5 });
+  const today = new Date().toISOString().slice(0, 10);
+  await call(alice, 'POST', `${base}/mealplan`, { date: today, slot: 'dinner', recipeId: r.id });
+
+  const del = await call(alice, 'DELETE', `${base}/recipes/${r.id}`);
+  assert.equal(typeof del.body.undo, 'string');
+  assert.equal((await call(alice, 'GET', `${base}/recipes/${r.id}`)).status, 404);
+  // Only the home it came from can put it back.
+  assert.equal((await call(bob, 'POST', `/api/homes/${other.id}/recipes/restore`, { undo: del.body.undo })).status, 410);
+
+  const back = await call(alice, 'POST', `${base}/recipes/restore`, { undo: del.body.undo });
+  assert.equal(back.status, 200, JSON.stringify(back.body));
+  assert.equal(back.body.id, r.id);
+  const again = (await call(alice, 'GET', `${base}/recipes/${r.id}`)).body;
+  assert.equal(again.title, 'Toast');
+  assert.deepEqual(again.ingredients.map((i: { name: string }) => i.name), ['bread']);
+  const summary = (await call(alice, 'GET', `${base}/recipes`)).body.find((x: { id: string }) => x.id === r.id);
+  assert.equal(summary.favorite, true);
+  assert.equal(summary.rating, 5);
+  const meals = (await call(alice, 'GET', `${base}/mealplan?start=${today}&days=1`)).body as { recipeId: string | null }[];
+  assert.equal(meals[0]?.recipeId, r.id, 'the meal plan points at it again');
+  assert.equal((await call(alice, 'POST', `${base}/recipes/restore`, { undo: del.body.undo })).status, 410, 'only once');
+});

@@ -139,7 +139,7 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="grid-2">
+      <div className="grid-2 stat-grid">
         <Link to="/shopping" className="card stat" style={{ textDecoration: 'none', color: 'inherit' }}>
           <span className="num">{s?.shopping_count ?? '–'}</span>
           <span>{t('on the shopping list')}</span>
@@ -159,7 +159,7 @@ export function Dashboard() {
           <span>{t('out of stock')}</span>
           {!!out?.length && <span className="muted small">{out.slice(0, 5).join(', ')}</span>}
         </Link>
-        <div className="card stat">
+        <div className={`card stat${s?.expiring_soon.length ? ' wide' : ''}`}>
           <span className="num" style={{ color: s?.expiring_soon.length ? 'var(--danger)' : undefined }}>{s?.expiring_soon.length ?? '–'}</span>
           <span>{t('expiring in 3 days')}</span>
           {!!s?.expiring_soon.length && (

@@ -10,6 +10,18 @@
 
 .hero { display: grid; grid-template-columns: minmax(260px, 1.1fr) 1fr; gap: 20px; align-items: center; }
 @media (max-width: 800px) { .hero { grid-template-columns: 1fr; } }
+/* Phones: a small picture beside the greeting, so Tonight and the numbers start on the first screen. */
+@media (max-width: 699px) {
+  .hero { grid-template-columns: 112px 1fr; gap: var(--space-2) var(--space-3); }
+  .hero > .kitchen-scene { grid-row: span 2; border-radius: var(--radius-l); }
+  .hero > .stack { display: contents; }
+  .hero > .stack > h1 { margin: 0; align-self: end; font-size: 1.5rem; }
+  .hero > .stack > p { align-self: start; }
+  .hero > .stack > :nth-child(n + 3) { grid-column: 1 / -1; }
+  .stat-grid { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .stat-grid > .wide { grid-column: 1 / -1; }
+  .stat .num { font-size: 1.6rem; }
+}
 .kitchen-scene { width: 100%; height: auto; border-radius: 22px; display: block; }
 .steam path { animation: steam 2.6s ease-in-out infinite; opacity: 0; }
 .steam path:nth-child(2) { animation-delay: 0.8s; }
@@ -87,4 +99,10 @@
 /* On a tablet or bigger, the ingredients stay in view while you scroll the steps. */
 @media (min-width: 900px) {
   .recipe-body .ingredients-card { position: sticky; top: var(--space-4); max-height: calc(100dvh - 32px); overflow-y: auto; }
+}
+
+/* Phones: the recipe's name gets its own full-width line instead of squeezing between Back and Cook mode. */
+@media (max-width: 699px) {
+  .recipe-top h1 { flex-basis: 100%; order: 1; font-size: 1.7rem; }
+  .recipe-top > :not(h1):not(:first-child) { order: 2; }
 }

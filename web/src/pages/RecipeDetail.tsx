@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Modal, useDialogs } from '../components/Dialog.tsx';
 import { api, fileToDataUrl, type IngredientSwap, type Item, type Nutrition, type RecipeFull } from '../api.ts';
-import { useApp, useLoad } from '../state.tsx';
+import { revalidate, useApp, useLoad } from '../state.tsx';
 import { useListPicker } from '../components/ListPicker.tsx';
 import { amount, minutes, todayIso } from '../format.ts';
 import { celsiusToFahrenheitText } from '../../../shared/units.ts';
@@ -15,6 +15,8 @@ import { Icon } from '../components/Icon.tsx';
 import { recipeEmoji, recipeTint } from '../recipeArt.ts';
 import { dollars } from '../components/Spending.tsx';
 import { kidJobs, type KidJob } from '../../../shared/kidjobs.ts';
+import { EmptyState } from '../components/EmptyState.tsx';
+import { t } from '../i18n.ts';
 
 /** Lets someone say "this ingredient is that pantry item". Saved for the whole home, so every recipe uses it. */
 function MatchPicker({ ingredient, onClose }: { ingredient: string; onClose: (changed: boolean) => void }) {
@@ -238,7 +240,7 @@ export function RecipeDetail() {
   const dialogs = useDialogs();
   const nav = useNavigate();
   const [servings, setServings] = useState<number | null>(null);
-  const [recipe, reload] = useLoad<RecipeFull>(`${base}/recipes/${id}${servings ? `?servings=${servings}` : ''}`, [servings]);
+  const [recipe, reload, loadError] = useLoad<RecipeFull>(`${base}/recipes/${id}${servings ? `?servings=${servings}` : ''}`, [servings]);
   const [cookMode, setCookMode] = useState(false);
   const [done, setDone] = useState<Set<number>>(new Set());
   /** Ingredients ticked off in cook mode, once they're measured out. */
@@ -269,7 +271,25 @@ export function RecipeDetail() {
   const [planDate, setPlanDate] = useState<string | null>(null);
   const [matching, setMatching] = useState<string | null>(null);
 
-  if (!recipe) return <div className="card">Loading…</div>;
+  // No "are you sure?": the recipe goes at once and the toast offers Undo for a few minutes, like the rest of the app.
+  async function remove() {
+    const title = recipe!.title;
+    const r = await api<{ undo?: string }>(`${base}/recipes/${id}`, { method: 'DELETE' });
+    revalidate(`${base}/recipes`);
+    nav('/recipes');
+    toast(t('Deleted {title}', { title }), r.undo ? async () => {
+      await api(`${base}/recipes/restore`, { body: { undo: r.undo } });
+      revalidate(`${base}/recipes`);
+      nav(`/recipes/${id}`);
+    } : undefined);
+  }
+
+  if (!recipe) {
+    if (!loadError) return <div className="card">{t('Loading…')}</div>;
+    return navigator.onLine
+      ? <EmptyState art="🍽️" title={t('Recipe not found')} actions={<Link className="btn" to="/recipes">{t('Back to recipes')}</Link>}>{t('It may have been deleted, or the link is wrong.')}</EmptyState>
+      : <EmptyState art="📡" title={t("This recipe isn't saved on this device")} actions={<><button onClick={() => void reload()}>{t('Try again')}</button><Link className="btn" to="/recipes">{t('Back to recipes')}</Link></>}>{t('Recipes you open while online stay available offline.')}</EmptyState>;
+  }
   const factor = servings && recipe.servings ? servings / recipe.servings : 1;
   const units = me?.user.units ?? 'us';
   const [cls, label] = READY_LABEL[recipe.status];
@@ -340,7 +360,7 @@ export function RecipeDetail() {
   return (
     <div className={`stack${cookMode ? ' cook-mode' : ''}`}>
       {picker}
-      <div className="topbar">
+      <div className="topbar recipe-top">
         <button className="ghost" onClick={() => nav(-1)}>← Back</button>
         <h1>{recipe.title}</h1>
         <button onClick={() => { setCookMode(!cookMode); setStepAt(0); }}>{cookMode ? 'Exit cook mode' : <><Icon name="cook" /> Cook mode</>}</button>
@@ -519,7 +539,7 @@ export function RecipeDetail() {
       </label>
       <div className="row">
         <span className="spacer" />
-        <button className="danger" onClick={async () => { if (await dialogs.confirm('Delete this recipe?', { okLabel: 'Delete', danger: true })) { await api(`${base}/recipes/${id}`, { method: 'DELETE' }); nav('/recipes'); } }}>Delete recipe</button>
+        <button className="danger" onClick={() => void remove()}>Delete recipe</button>
       </div>
       {matching && <MatchPicker ingredient={matching} onClose={(changed) => { setMatching(null); if (changed) void reload(); }} />}
       <div>
