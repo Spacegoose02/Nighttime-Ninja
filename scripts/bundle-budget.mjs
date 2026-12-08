@@ -6,7 +6,10 @@ import zlib from 'node:zlib';
 
 // Raise these on purpose, in the same pull request as the change that needs it, and say why.
 const BUDGET = {
-  entry: 140 * 1024, // the main script every visit loads
+  // Every script a visit loads before the app starts: index.html's entry plus the chunks it preloads.
+  // Was 140 KB for the entry file alone, but that missed the shared chunks Vite splits out and preloads
+  // (about 23 KB), so Vite 8.4 merging them back into the entry looked like growth when it wasn't.
+  entry: 160 * 1024,
   js: 260 * 1024, // every script, including pages loaded on demand
   css: 12 * 1024,
 };
@@ -20,12 +23,18 @@ const gz = (f) => zlib.gzipSync(fs.readFileSync(path.join(dir, f))).length;
 const files = fs.readdirSync(dir);
 const js = files.filter((f) => f.endsWith('.js')).map((f) => ({ f, size: gz(f) })).sort((a, b) => b.size - a.size);
 const css = files.filter((f) => f.endsWith('.css')).reduce((n, f) => n + gz(f), 0);
-const entry = js.find((x) => x.f.startsWith('index-'))?.size ?? 0;
+const html = fs.readFileSync(path.join(dir, '..', 'index.html'), 'utf8');
+const firstLoad = [...html.matchAll(/<(?:script[^>]*\ssrc|link[^>]*rel="modulepreload"[^>]*\shref)="\/assets\/([^"]+\.js)"/g)].map((m) => m[1]);
+if (!firstLoad.length) {
+  console.error('Could not find the scripts web/dist/index.html loads.');
+  process.exit(1);
+}
+const entry = js.filter((x) => firstLoad.includes(x.f)).reduce((n, x) => n + x.size, 0);
 const total = js.reduce((n, x) => n + x.size, 0);
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 
 const rows = [
-  ['Main script', entry, BUDGET.entry],
+  [`First load (${firstLoad.length} scripts)`, entry, BUDGET.entry],
   ['All scripts', total, BUDGET.js],
   ['Styles', css, BUDGET.css],
 ];
