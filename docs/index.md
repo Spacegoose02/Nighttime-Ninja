@@ -17,6 +17,7 @@ permalink: /
   <a href="https://spacegoose02.github.io/Nighttime-Ninja/">Docs</a> ·
   <a href="settings.md">Settings</a> ·
   <a href="apps.md">Apps</a> ·
+  <a href="api.md">API</a> ·
   <a href="https://github.com/Spacegoose02/Nighttime-Ninja/blob/main/CONTRIBUTING.md">Contributing</a> ·
   <a href="https://github.com/Spacegoose02/Nighttime-Ninja/blob/main/CHANGELOG.md">Changelog</a>
 </p>
@@ -95,6 +96,7 @@ The server backs up its database every night and before every upgrade, into `bac
 - [Home Assistant](home-assistant.md)
 - [Voice assistants](voice.md)
 - [Google sign-in](google-sign-in.md)
+- [API reference](api.md): every route and the fields it takes, for building your own integration. Your server also serves it at `/api/docs`, and the OpenAPI document at `/api/openapi.json`.
 - [Development](development.md) and [Contributing](https://github.com/Spacegoose02/Nighttime-Ninja/blob/main/CONTRIBUTING.md)
 
 ## Privacy

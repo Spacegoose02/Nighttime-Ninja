@@ -34,10 +34,12 @@ import { mcpRoutes } from './mcp.ts';
 import { calendarSyncRoutes } from './gcal.ts';
 import { denDutyRoutes } from './routes/denduty.ts';
 import { ssoRoutes } from './oidc.ts';
+import { apiDocsRoutes, collectRoutes } from './openapi.ts';
 
 export async function buildApp(db: DatabaseSync, opts: { logger?: boolean; serveWeb?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 5 * 1024 * 1024, trustProxy: config.trustProxy, schemaErrorFormatter });
   requireObjectBodies(app);
+  const apiRoutes = collectRoutes(app);
   await app.register(cookie, { secret: config.sessionSecret });
   installHardening(app);
   installAuth(app, db);
@@ -80,6 +82,7 @@ export async function buildApp(db: DatabaseSync, opts: { logger?: boolean; serve
   pushRoutes(app, db);
   chatHistoryRoutes(app, db);
   backupRoutes(app, db, config.dataDir);
+  apiDocsRoutes(app, apiRoutes, VERSION);
 
   await app.register(fastifyStatic, {
     root: path.join(config.dataDir, 'uploads'),

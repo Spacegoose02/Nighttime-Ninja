@@ -1,0 +1,26 @@
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1f2a24; --muted: #66706a; --line: #dfe3dc; --card: #fff; --accent: #2f7d4f; }
+@media (prefers-color-scheme: dark) { :root { --bg: #151a17; --fg: #e6ebe7; --muted: #9aa59e; --line: #2d3530; --card: #1c221e; --accent: #6cc08f; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
+header { position: sticky; top: 0; z-index: 1; display: flex; gap: 12px; align-items: center; padding: 10px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 18px; margin: 0; flex: 1; }
+header input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); min-width: 220px; }
+a { color: var(--accent); }
+main { max-width: 1000px; margin: 0 auto; padding: 16px 20px 60px; }
+.md p, .ver { margin: 0 0 10px; }
+.ver, .muted { color: var(--muted); font-size: 13px; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 16px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+h2 { margin: 28px 0 8px; font-size: 20px; }
+h2 small { color: var(--muted); font-weight: normal; font-size: 13px; }
+.op { scroll-margin-top: 64px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); margin: 6px 0; padding: 0 12px; }
+.op > summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; padding: 8px 0; flex-wrap: wrap; }
+.op[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+.m { font: 700 11px/1 ui-monospace, monospace; padding: 4px 6px; border-radius: 4px; color: #fff; min-width: 54px; text-align: center; }
+.m-get { background: #2f6fb3; } .m-post { background: #2f7d4f; } .m-put { background: #8a5a12; } .m-patch { background: #6b4fa0; } .m-delete { background: #b33a3a; }
+.path { font-size: 13px; word-break: break-all; }
+.sum { color: var(--muted); flex: 1 1 260px; }
+code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 14px; }
+th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+.req { color: #b33a3a; font-size: 12px; }

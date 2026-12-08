@@ -9,6 +9,7 @@
   <a href="https://spacegoose02.github.io/Nighttime-Ninja/">Docs</a> ·
   <a href="docs/settings.md">Settings</a> ·
   <a href="docs/apps.md">Apps</a> ·
+  <a href="docs/api.md">API</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
@@ -91,6 +92,7 @@ The server backs up its database every night and before every upgrade, into `bac
 - [Google sign-in](docs/google-sign-in.md)
 - [Single sign-on with Tinyauth and other reverse proxies](docs/single-sign-on.md)
 - [Den Duty (chores)](docs/den-duty.md)
+- [API reference](docs/api.md): every route and the fields it takes, for building your own integration. Your server also serves it at `/api/docs`, and the OpenAPI document at `/api/openapi.json`.
 - [Development](docs/development.md) and [Contributing](CONTRIBUTING.md)
 
 ## Privacy
