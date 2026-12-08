@@ -21,6 +21,8 @@ test('two-factor codes: turn them on, then signing in asks for a code or a recov
   const secret = (await page.locator('code').filter({ hasText: /^[A-Z2-7]{16,}=*$/ }).textContent())!.trim();
   await page.getByPlaceholder('6-digit code').fill(await totp(secret));
   await page.getByRole('button', { name: 'Turn on' }).click();
+  // The codes appear once the server answers; allTextContents() doesn't wait, so wait for them first.
+  await expect(page.locator('code span').first()).toBeVisible();
   const recovery = (await page.locator('code span').allTextContents()).map((c) => c.trim());
   expect(recovery.length).toBeGreaterThan(0);
   await page.getByRole('button', { name: 'I saved them' }).click();
