@@ -5,6 +5,7 @@ import { tx, type Row } from '../db.ts';
 import { HttpError, newId, randomToken, readableCode, requireStr, sha256, str } from '../util.ts';
 import { CATEGORIES, LOCATIONS } from '../../../shared/catalog.ts';
 import { body, flag, list, oneOf, text } from '../schemas.ts';
+import { rateLimit } from '../security.ts';
 import { DIETS, type Eater } from '../../../shared/diets.ts';
 import { cleanTools } from '../../../shared/equipment.ts';
 
@@ -86,6 +87,8 @@ export function homeRoutes(app: FastifyInstance, db: DatabaseSync): void {
 
   app.post('/api/homes/join', { schema: body({ code: text }) }, async (req) => {
     const user = requireUser(req);
+    // Join codes are the only thing between a signed-in account and someone else's home, so guessing is slowed down.
+    rateLimit(`join:${user.id}`, 10, 15 * 60e3);
     const code = requireStr((req.body as Row)?.code, 'Join code', 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
     const home = db.prepare('SELECT id FROM homes WHERE join_code = ?').get(code) as Row | undefined;
     if (!home) throw new HttpError(404, 'No home has that join code');
@@ -106,7 +109,8 @@ export function homeRoutes(app: FastifyInstance, db: DatabaseSync): void {
       id: home.id,
       name: home.name,
       role: ctx.role,
-      joinCode: home.join_code,
+      // An API token (Home Assistant, MCP) can't invite people, so it doesn't get the join code.
+      joinCode: ctx.viaToken ? null : home.join_code,
       calendarUrl: isManager || !ctx.viaToken ? `/api/calendar/${home.calendar_token}.ics` : null,
       members: members.map((m) => ({ ...m, diets: JSON.parse(m.diets as string), allergies: JSON.parse(m.allergies as string) })),
       settings: {

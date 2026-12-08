@@ -130,6 +130,8 @@ export function dealRoutes(app: FastifyInstance, db: DatabaseSync): void {
   });
 
   app.get('/api/deals/kroger/locations', async (req) => {
+    // Signed-in people only, so strangers can't spend the server's Kroger API quota.
+    if (!req.user && !req.tokenHomeId) throw new HttpError(401, 'Please sign in');
     const zip = str((req.query as Row).zip, 10);
     if (!zip || !/^\d{5}$/.test(zip)) throw new HttpError(400, 'Enter a 5-digit ZIP code');
     const j = await kroger<{ data: { locationId: string; name: string; chain: string; address: { addressLine1: string; city: string; state: string } }[] }>(
