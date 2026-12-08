@@ -471,6 +471,9 @@ function backupBeforeUpgrade(db: DatabaseSync, dataDir: string): void {
   for (const n of old) fs.rmSync(path.join(dir, n), { force: true });
 }
 
+/** How many migrations this release knows. A database with a higher user_version came from a newer release. */
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
 export function openMemoryDb(): DatabaseSync {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
@@ -478,7 +481,8 @@ export function openMemoryDb(): DatabaseSync {
   return db;
 }
 
-function migrate(db: DatabaseSync): void {
+/** Brings a database up to this release's schema. Safe to run again: it only applies what's missing. */
+export function migrate(db: DatabaseSync): void {
   const version = Number((db.prepare('PRAGMA user_version').get() as Row).user_version);
   for (let i = version; i < MIGRATIONS.length; i++) {
     db.exec('BEGIN');

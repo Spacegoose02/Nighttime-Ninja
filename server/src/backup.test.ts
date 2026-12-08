@@ -9,7 +9,7 @@ process.env.ALLOW_LOCAL_LOGIN = 'true';
 
 const { openDb, openMemoryDb } = await import('./db.ts');
 const { buildApp } = await import('./app.ts');
-const { listBackups, makeBackup } = await import('./backup.ts');
+const { listBackups, makeBackup, restoreBackup } = await import('./backup.ts');
 const { clearRateLimit } = await import('./security.ts');
 const { DatabaseSync } = await import('node:sqlite');
 
@@ -61,6 +61,83 @@ test('only admins can list, make and download backups', async () => {
   const health = await app.inject({ method: 'GET', url: '/api/health' });
   assert.equal(health.json().ok, true);
   assert.match(health.json().version, /^\d+\.\d+\.\d+/);
+});
+
+test('restoring a backup saves the current state first, then swaps the database while running', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nn-rs-'));
+  const db = openDb(dir);
+  db.prepare("INSERT INTO homes (id, name, join_code, calendar_token) VALUES ('h1', 'Before', 'J1', 'C1')").run();
+  const before = makeBackup(db, dir, 'manual');
+  db.prepare("UPDATE homes SET name = 'After' WHERE id = 'h1'").run();
+  db.prepare("INSERT INTO homes (id, name, join_code, calendar_token) VALUES ('h2', 'Later', 'J2', 'C2')").run();
+
+  const out = await restoreBackup(db, dir, before.name);
+  assert.equal(out.restored.name, before.name);
+  assert.equal(out.saved.kind, 'restore');
+  // The same open connection sees the restored data, and can keep writing.
+  assert.deepEqual(db.prepare('SELECT id, name FROM homes ORDER BY id').all().map((r) => ({ ...r })), [{ id: 'h1', name: 'Before' }]);
+  db.prepare("INSERT INTO homes (id, name, join_code, calendar_token) VALUES ('h3', 'New', 'J3', 'C3')").run();
+  // The state just before the restore was kept.
+  const saved = new DatabaseSync(path.join(dir, 'backups', out.saved.name), { readOnly: true });
+  assert.equal((saved.prepare('SELECT COUNT(*) AS n FROM homes').get() as { n: number }).n, 2);
+  saved.close();
+  db.close();
+  // And it survives a restart.
+  const again = openDb(dir);
+  assert.deepEqual(again.prepare('SELECT id FROM homes ORDER BY id').all().map((r) => r.id), ['h1', 'h3']);
+  assert.equal(listBackups(dir).filter((b) => b.kind === 'upgrade').length, 0);
+  again.close();
+});
+
+test('restoring brings an older backup up to date and refuses bad files', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nn-rs2-'));
+  const db = openDb(dir);
+  const old = makeBackup(db, dir, 'manual');
+  const latest = Number((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version);
+  // Make the backup look one release old: undo the last migration (item sizes).
+  const raw = new DatabaseSync(path.join(dir, 'backups', old.name));
+  raw.exec(`ALTER TABLE items DROP COLUMN size_quantity; ALTER TABLE items DROP COLUMN size_unit; PRAGMA user_version = ${latest - 1}`);
+  raw.close();
+  await restoreBackup(db, dir, old.name);
+  assert.equal(Number((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version), latest);
+  assert.ok(db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === 'size_unit'));
+
+  // A backup from a newer release, a damaged file, and a name the server didn't list are all refused untouched.
+  const newer = makeBackup(db, dir, 'manual');
+  const n = new DatabaseSync(path.join(dir, 'backups', newer.name));
+  n.exec(`PRAGMA user_version = ${latest + 1}`);
+  n.close();
+  await assert.rejects(restoreBackup(db, dir, newer.name), /newer release/);
+  const junk = path.join(dir, 'backups', 'nighttime-ninja-manual-2020-01-01T00-00-00Z.db');
+  fs.writeFileSync(junk, 'not a database at all, just some words');
+  await assert.rejects(restoreBackup(db, dir, path.basename(junk)), /can't be read|damaged/);
+  await assert.rejects(restoreBackup(db, dir, '../nighttime-ninja.db'), /gone/);
+  assert.equal(listBackups(dir).filter((b) => b.kind === 'restore').length, 1);
+  db.close();
+});
+
+test('only admins can restore, and the backup being restored is never trimmed', async () => {
+  clearRateLimit('local:ip:127.0.0.1');
+  const dataDir = process.env.DATA_DIR!;
+  const app = await buildApp(openDb(dataDir), { serveWeb: false });
+  const login = async (name: string) => {
+    const res = await app.inject({ method: 'POST', url: '/api/auth/local', payload: { name } });
+    return { cookie: `nn_session=${res.cookies.find((c) => c.name === 'nn_session')!.value}` };
+  };
+  const admin = await login('Admin');
+  const other = await login('Other');
+  const { name } = (await app.inject({ method: 'POST', url: '/api/admin/backups', headers: admin, payload: {} })).json();
+  assert.equal((await app.inject({ method: 'POST', url: `/api/admin/backups/${name}/restore`, headers: other, payload: {} })).statusCode, 403);
+  assert.equal((await app.inject({ method: 'POST', url: '/api/admin/backups/nope.db/restore', headers: admin, payload: {} })).statusCode, 404);
+  // Fill the "before a restore" slots so the oldest one is next to be trimmed, then restore that one.
+  const db = openDb(dataDir);
+  for (let i = 0; i < 3; i++) makeBackup(db, dataDir, 'restore');
+  db.close();
+  const oldest = listBackups(dataDir).filter((b) => b.kind === 'restore').at(-1)!.name;
+  const res = await app.inject({ method: 'POST', url: `/api/admin/backups/${oldest}/restore`, headers: admin, payload: {} });
+  assert.equal(res.statusCode, 200, res.body);
+  assert.ok(listBackups(dataDir).some((b) => b.name === oldest));
+  await app.close();
 });
 
 test('a home can hide pages it does not use', async () => {

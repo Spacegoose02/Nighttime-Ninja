@@ -60,4 +60,6 @@ The server copies its database into `backups/` inside the data folder every nigh
 
 Photos are stored in `uploads/` in the same data folder. To keep everything, back up the whole data folder.
 
-To restore, stop the server, replace `nighttime-ninja.db` in the data folder with the backup file, and start it again.
+To restore, press **Restore** next to a backup in **Settings → Server → Backups** (admins only). The server first saves how things are right now as a "Before a restore" backup (the last 3 are kept), then puts the whole database back to the backup you picked while it keeps running. To undo a restore, restore that "Before a restore" backup. A backup from an older release is brought up to date as it's restored; one from a newer release is refused. Photos in `uploads/` aren't changed, and anyone whose sign-in didn't exist yet in the backup has to sign in again.
+
+You can still restore by hand: stop the server, replace `nighttime-ninja.db` in the data folder with the backup file (and delete any `nighttime-ninja.db-wal` and `nighttime-ninja.db-shm` next to it), and start it again.
