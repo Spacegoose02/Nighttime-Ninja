@@ -281,6 +281,36 @@ test('pairing a device signs it in once', async () => {
   assert.equal(again.statusCode, 400);
 });
 
+test('ready to cook suggests ingredient swaps from the pantry, and Gordy for the rest', async () => {
+  const { login, call } = await setup();
+  const a = await login('Swapper');
+  const { body: home } = await call(a, 'POST', '/api/homes', { name: 'Home' });
+  const base = `/api/homes/${home.id}`;
+  await call(a, 'POST', `${base}/items`, { name: 'Flour', quantity: 4, unit: 'cup' });
+  await call(a, 'POST', `${base}/items`, { name: 'Whole milk', quantity: 1, unit: 'gallon' });
+  await call(a, 'POST', `${base}/items`, { name: 'Lemon juice', quantity: 8, unit: 'fl oz' });
+  const { body: rec } = await call(a, 'POST', `${base}/recipes`, {
+    title: 'Biscuits',
+    ingredients: [{ name: 'flour', quantity: 2, unit: 'cup' }, { name: 'buttermilk', quantity: 1, unit: 'cup' }, { name: 'dragon fruit', quantity: 1, unit: null }],
+  });
+  const r = await call(a, 'GET', `${base}/recipes/${rec.id}`);
+  const buttermilk = r.body.ingredients.find((i: { name: string }) => i.name === 'buttermilk');
+  assert.equal(buttermilk.availability, 'missing');
+  assert.equal(buttermilk.swaps[0].ready, true);
+  assert.match(buttermilk.swaps[0].how, /milk \+ 1 tbsp lemon juice/);
+  assert.equal(r.body.ingredients.find((i: { name: string }) => i.name === 'flour').swaps, undefined);
+  assert.equal(r.body.ingredients.find((i: { name: string }) => i.name === 'dragon fruit').swaps, undefined);
+  assert.deepEqual(r.body.swappable, ['buttermilk']);
+  const list = await call(a, 'GET', `${base}/recipes`);
+  assert.deepEqual(list.body[0].swappable, ['buttermilk']);
+  // Gordy only answers for an ingredient in the recipe, and needs AI set up.
+  assert.equal((await call(a, 'POST', `${base}/recipes/${rec.id}/swap`, { ingredient: 'saffron' })).status, 400);
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.AI_BASE_URL) {
+    assert.equal(r.body.canAskGordy, false);
+    assert.equal((await call(a, 'POST', `${base}/recipes/${rec.id}/swap`, { ingredient: 'dragon fruit' })).status, 503);
+  }
+});
+
 test('ingredients can be matched to a pantry item by hand', async () => {
   const { login, call } = await setup();
   const a = await login('Matcher');

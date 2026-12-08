@@ -10,6 +10,8 @@ import { adjustItem, recordHistory } from './inventory.ts';
 import { homeEaters, homeLabels, homeTools } from './homes.ts';
 import { dietClashes } from '../../../shared/diets.ts';
 import { missingTools } from '../../../shared/equipment.ts';
+import { swapsInStock, type SwapInStock } from '../../../shared/substitutions.ts';
+import { aiAvailable } from '../claude.ts';
 import { body, flag, list, number, text } from '../schemas.ts';
 import { addShoppingItem } from './shopping.ts';
 import { listAdded } from '../push.ts';
@@ -154,6 +156,26 @@ export function checkIngredients(index: StockIndex, ingredients: Ingredient[], f
   });
 }
 
+/** True when the pantry has some of this in stock. */
+export function inStock(index: StockIndex, name: string): boolean {
+  if (ALWAYS_HAVE.has(name.toLowerCase().trim())) return true;
+  return findStock(index, name).stock.some((s) => s.quantity > 0);
+}
+
+/** Adds the swaps the substitution table knows to each ingredient the pantry is out of or short on. */
+export function withSwaps<T extends ReturnType<typeof checkIngredients>[number]>(index: StockIndex, checked: T[]): (T & { swaps?: SwapInStock[] })[] {
+  return checked.map((i) => {
+    if (i.availability !== 'missing' && i.availability !== 'low') return i;
+    const swaps = swapsInStock(i.name, (n) => inStock(index, n));
+    return swaps.length ? { ...i, swaps } : i;
+  });
+}
+
+/** Missing ingredients with a swap the pantry can make right now. */
+function swappable(checked: { name: string; optional?: boolean; swaps?: SwapInStock[] }[]): string[] {
+  return checked.filter((i) => !i.optional && i.swaps?.some((s) => s.ready)).map((i) => i.name);
+}
+
 function readiness(checked: ReturnType<typeof checkIngredients>) {
   const required = checked.filter((i) => !i.optional);
   const missing = required.filter((i) => i.availability === 'missing' || i.availability === 'low').map((i) => i.name);
@@ -189,7 +211,8 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const purchases = latestPurchases(db, ctx.homeId);
     const list = rows.map((r) => {
       const full = loadRecipe(db, r);
-      const { status, missing } = readiness(checkIngredients(index, full.ingredients));
+      const checked = withSwaps(index, checkIngredients(index, full.ingredients));
+      const { status, missing } = readiness(checked);
       const cost = purchases.length ? recipeCost(full.ingredients, full.servings, purchases) : null;
       return {
         costPerServing: cost && cost.priced === cost.of ? cost.perServing : null,
@@ -199,6 +222,7 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
         id: full.id, title: full.title, image: full.image, servings: full.servings, tags: full.tags,
         totalMinutes: (full.prepMinutes ?? 0) + (full.cookMinutes ?? 0) || null,
         ingredientCount: full.ingredients.length, isPublic: full.isPublic, ready: status, missing,
+        swappable: swappable(checked),
         favorite: !!r.favorite, rating: r.rating as number | null, collections: parseJson<string[]>(r.collections, []),
       };
     });
@@ -212,11 +236,12 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const full = loadRecipe(db, row);
     const servings = num((req.query as Row).servings);
     const factor = servings && full.servings ? servings / full.servings : 1;
-    const checked = checkIngredients(stockIndex(db, ctx.homeId), full.ingredients, factor);
+    const index = stockIndex(db, ctx.homeId);
+    const checked = withSwaps(index, checkIngredients(index, full.ingredients, factor));
     const cooks = db.prepare('SELECT COUNT(*) AS n, MAX(cooked_at) AS last FROM recipe_cooks WHERE recipe_id = ?').get(full.id) as Row;
     const scaled = full.ingredients.map((i) => ({ ...i, quantity: i.quantity == null ? null : i.quantity * factor }));
     return {
-      ...full, ingredients: checked, ...readiness(checked),
+      ...full, ingredients: checked, ...readiness(checked), swappable: swappable(checked), canAskGordy: aiAvailable(),
       cost: recipeCost(scaled, servings ?? full.servings, latestPurchases(db, ctx.homeId)),
       favorite: !!row.favorite, rating: row.rating as number | null, notes: row.notes as string, collections: parseJson<string[]>(row.collections, []),
       cookCount: Number(cooks.n), lastCooked: cooks.last as string | null,

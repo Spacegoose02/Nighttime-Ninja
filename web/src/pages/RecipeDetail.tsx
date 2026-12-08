@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Modal, useDialogs } from '../components/Dialog.tsx';
-import { api, fileToDataUrl, type Item, type Nutrition, type RecipeFull } from '../api.ts';
+import { api, fileToDataUrl, type IngredientSwap, type Item, type Nutrition, type RecipeFull } from '../api.ts';
 import { useApp, useLoad } from '../state.tsx';
 import { useListPicker } from '../components/ListPicker.tsx';
 import { amount, minutes, todayIso } from '../format.ts';
@@ -115,6 +115,50 @@ function NutritionCard({ recipeId, nutrition, onChange }: { recipeId: string; nu
 }
 
 const AVAIL = { have: ['ok', '✓'], unknown: ['ok', '✓'], low: ['warn', 'low'], missing: ['bad', 'need'] } as const;
+
+/** One swap: what to use, and whether the pantry has it. */
+function SwapLine({ swap }: { swap: IngredientSwap }) {
+  return (
+    <li>
+      {swap.ready ? '✅ ' : ''}{swap.how}
+      {!swap.ready && !!swap.short.length && <span className="muted"> (out of {swap.short.join(', ')})</span>}
+    </li>
+  );
+}
+
+/** Swaps for an ingredient the pantry is out of: the built-in table's, then Gordy's when the table has nothing you can make. */
+function Swaps({ recipeId, ingredient, swaps, canAsk }: { recipeId: string; ingredient: string; swaps: IngredientSwap[]; canAsk: boolean }) {
+  const { base, toast } = useApp();
+  const [gordy, setGordy] = useState<IngredientSwap[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const askGordy = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ swaps: IngredientSwap[] }>(`${base}/recipes/${recipeId}/swap`, { body: { ingredient } });
+      setGordy(r.swaps);
+      if (!r.swaps.length) toast(`Gordy has no swap for ${ingredient}`);
+    } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  };
+  const offerGordy = canAsk && gordy === null && !swaps.some((s) => s.ready);
+  if (!swaps.length && !offerGordy && !gordy?.length) return null;
+  return (
+    <span className="small swaps" style={{ display: 'block' }}>
+      {!!swaps.length && (
+        <>
+          <span className="muted">🔁 Swap:</span>
+          <ul style={{ margin: '2px 0 0', paddingLeft: 18 }}>{swaps.map((s) => <SwapLine key={s.how} swap={s} />)}</ul>
+        </>
+      )}
+      {!!gordy?.length && (
+        <>
+          <span className="muted">🦝 Gordy says:</span>
+          <ul style={{ margin: '2px 0 0', paddingLeft: 18 }}>{gordy.map((s) => <SwapLine key={s.how} swap={s} />)}</ul>
+        </>
+      )}
+      {offerGordy && <button className="ghost small" disabled={busy} onClick={askGordy}>{busy ? 'Asking Gordy…' : 'Ask Gordy for a swap'}</button>}
+    </span>
+  );
+}
 
 const AGES = [3, 5, 8, 11] as const;
 
@@ -442,6 +486,9 @@ export function RecipeDetail() {
                     {i.optional && <span className="muted"> (optional)</span>}
                     {!!i.matched?.length && i.matched.join().toLowerCase() !== i.name.toLowerCase() && (
                       <span className="small muted" style={{ display: 'block' }}>{i.linked ? '📌 ' : 'using '}{i.matched.join(', ')}</span>
+                    )}
+                    {!cookMode && !i.optional && (i.availability === 'missing' || i.availability === 'low') && (
+                      <Swaps recipeId={recipe.id} ingredient={i.name} swaps={i.swaps ?? []} canAsk={!!recipe.canAskGordy} />
                     )}
                   </span>
                 </li>

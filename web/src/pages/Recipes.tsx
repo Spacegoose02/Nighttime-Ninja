@@ -106,6 +106,7 @@ export function Recipes() {
                 </div>
                 {!!r.dietWarnings && <span className="small" style={{ color: 'var(--danger)' }}>⚠️ Check diets and allergies</span>}
                 {!!r.missingTools.length && <span className="small" style={{ color: 'var(--warn)' }}>🍳 Needs {r.missingTools.join(', ')}</span>}
+                {r.ready !== 'ready' && !!r.swappable?.length && <span className="small muted">🔁 You can swap {r.swappable.join(', ')}</span>}
                 {!!r.usesExpiring.length && <span className="small" style={{ color: 'var(--warn)' }}>⏳ Uses up {r.usesExpiring.join(', ')}</span>}
                 <span className={`pill ${cls}`} title={r.missing.join(', ')}>{label}{r.ready !== 'ready' && r.missing.length ? ` (${r.missing.length})` : ''}</span>
               </div>
