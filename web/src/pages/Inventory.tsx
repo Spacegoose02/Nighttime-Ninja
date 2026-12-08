@@ -310,7 +310,7 @@ export function Inventory() {
           {items && !items.length && (
             <EmptyState art="🥫" title={t('Your pantry is empty')}
               actions={<>
-                <button className="primary" onClick={() => setEditing('new')}>＋ {t('Add item')}</button>
+                <button className="primary" onClick={() => setEditing('new')}>＋ {t('Add your first item')}</button>
                 <button onClick={() => setScanning(true)}>📷 {t('Scan a barcode')}</button>
                 <Link className="btn" to="/recipes/import">{t('Import from KitchenOwl')}</Link>
               </>}>

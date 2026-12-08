@@ -223,7 +223,6 @@
   "Shopping list changes sync when you reconnect.": "Los cambios en la lista de la compra se sincronizan al volver la conexión.",
   "The link may be old, or the page moved. Everything else is right where you left it.": "Puede que el enlace sea antiguo o que la página se haya movido. Todo lo demás sigue donde lo dejaste.",
   "Your pantry is empty": "Tu despensa está vacía",
-  "Add item": "Añadir artículo",
   "Scan a barcode": "Escanear un código de barras",
   "Import from KitchenOwl": "Importar de KitchenOwl",
   "Add what you have, scan barcodes, or check things off your shopping list and they land here.": "Añade lo que tienes, escanea códigos de barras o marca cosas en tu lista de la compra y aparecerán aquí.",
@@ -252,5 +251,6 @@
   "Write a recipe": "Escribir una receta",
   "Import from a link": "Importar desde un enlace",
   "Browse shared recipes": "Ver recetas compartidas",
-  "Write one, paste a link from any recipe site, or bring everything over from KitchenOwl or Paprika.": "Escribe una, pega un enlace de cualquier web de recetas o trae todo desde KitchenOwl o Paprika."
+  "Write one, paste a link from any recipe site, or bring everything over from KitchenOwl or Paprika.": "Escribe una, pega un enlace de cualquier web de recetas o trae todo desde KitchenOwl o Paprika.",
+  "Add your first item": "Añade tu primer artículo"
 }
