@@ -110,9 +110,22 @@ export interface ShoppingList { id: string; name: string; open: number; main: bo
 
 export type Availability = 'have' | 'low' | 'missing' | 'unknown';
 
+/** A way to stand in for an ingredient the pantry is out of: from the built-in swap table, or from Gordy. */
+export interface IngredientSwap {
+  /** Items the swap uses; each entry lists alternatives, any one will do. */
+  uses: string[][];
+  how: string;
+  /** True when the pantry has something for every part of it. */
+  ready: boolean;
+  /** Parts the pantry is out of. */
+  short: string[];
+}
+
 export interface RecipeSummary {
   id: string; title: string; image: string | null; servings: number | null; tags: string[]; totalMinutes: number | null;
   ingredientCount: number; isPublic: boolean; ready: 'ready' | 'almost' | 'missing'; missing: string[];
+  /** Missing ingredients the pantry can swap for right now. */
+  swappable?: string[];
   /** Pantry items expiring in the next 3 days that this recipe would use. */
   usesExpiring: string[];
   favorite: boolean; rating: number | null; collections: string[];
@@ -129,7 +142,11 @@ export interface RecipeFull extends Recipe {
   /** Sent over by another app (BookBandit) that asked for it never to be shared publicly. */
   noPublicShare?: boolean;
   status: 'ready' | 'almost' | 'missing'; missing: string[];
-  ingredients: (Ingredient & { availability: Availability; matched?: string[]; linked?: boolean })[];
+  /** Missing ingredients the pantry can swap for right now. */
+  swappable?: string[];
+  /** Whether AI is set up, so Gordy can suggest swaps the table doesn't know. */
+  canAskGordy?: boolean;
+  ingredients: (Ingredient & { availability: Availability; matched?: string[]; linked?: boolean; swaps?: IngredientSwap[] })[];
   favorite: boolean; rating: number | null; notes: string; cookCount: number; lastCooked: string | null; collections: string[];
   dietClashes: { ingredient: string; person: string; reason: string }[];
   missingTools: string[];

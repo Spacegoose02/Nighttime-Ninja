@@ -13,7 +13,7 @@ import { aiAvailable, ask, keepAlive, limitAi, textOf, requireAi } from '../clau
 import { addInto, lookupIngredients, NUTRIENT_KEYS, type Nutrients, rounded, zero } from '../nutrition.ts';
 import { publicFetch } from '../security.ts';
 import { list, body, number, text } from '../schemas.ts';
-import { checkIngredients, loadRecipe, stockIndex } from './recipes.ts';
+import { checkIngredients, inStock, loadRecipe, stockIndex } from './recipes.ts';
 import { stockForPrompt } from './mixologist.ts';
 import { homeTools } from './homes.ts';
 import { missingTools } from '../../../shared/equipment.ts';
@@ -22,6 +22,26 @@ import { adjustItem, stockByName } from './inventory.ts';
 import { cleanRecipe, PERSONA, type PlainRecipe, RECIPE_SCHEMA, REFUSED } from './chef.ts';
 
 const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];
+
+const SWAP_SCHEMA = {
+  type: 'object',
+  properties: {
+    swaps: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          how: { type: 'string', description: 'One or two short sentences: what to use, how much per unit of the missing ingredient, and any catch.' },
+          uses: { type: 'array', items: { type: 'string' }, description: 'The items the swap uses, named as in the stock list when they are in stock.' },
+        },
+        required: ['how', 'uses'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['swaps'],
+  additionalProperties: false,
+} as const;
 
 function addDays(date: string, n: number): string {
   const d = new Date(`${date}T00:00:00Z`);
@@ -470,6 +490,47 @@ export function kitchenAiRoutes(app: FastifyInstance, db: DatabaseSync): void {
       }
     });
     return { checked, stocked };
+  });
+
+  // Ingredient swaps beyond the built-in table: Gordy suggests what to use instead, from what's in stock where he can.
+  app.post('/api/homes/:homeId/recipes/:id/swap', { schema: body({ ingredient: text }, ['ingredient']) }, async (req, reply) => {
+    const ctx = homeCtx(db, req);
+    const row = db.prepare('SELECT * FROM recipes WHERE id = ? AND home_id = ?').get((req.params as { id: string }).id, ctx.homeId) as Row | undefined;
+    if (!row) throw new HttpError(404, 'Recipe not found');
+    const r = loadRecipe(db, row);
+    const wanted = str((req.body as Row).ingredient, 200)?.toLowerCase();
+    const ing = r.ingredients.find((i) => i.name.toLowerCase() === wanted);
+    if (!ing) throw new HttpError(400, 'That ingredient is not in this recipe');
+    requireAi(db);
+    limitAi(ctx);
+    await keepAlive(reply, async () => {
+      const res = await ask(db, {
+        system: [
+          { type: 'text', text: PERSONA, cache_control: { type: 'ephemeral' } },
+          { type: 'text', text: stockForPrompt(db, ctx.homeId) },
+        ],
+        messages: [{
+          role: 'user',
+          content: [
+            `I'm making "${r.title}" and I'm out of ${ing.name}${ing.quantity != null ? ` (it calls for ${[ing.quantity, ing.unit].filter((x) => x != null && x !== '').join(' ')})` : ''}.`,
+            'What can I use instead? Give up to 3 swaps that work in this dish, the ones I can make from what I have in stock first.',
+            'Say how much to use. Use the household item names exactly as listed for anything in stock. US measurements. If nothing works, say so in a single swap.',
+            '',
+            'The recipe calls for:',
+            ...r.ingredients.map((i) => `- ${[i.quantity, i.unit, i.name].filter((x) => x != null && x !== '').join(' ')}`),
+          ].join('\n'),
+        }],
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: SWAP_SCHEMA } },
+      });
+      const out = parsed<{ swaps?: { how?: string; uses?: string[] }[] }>(res, 'swap');
+      const index = stockIndex(db, ctx.homeId);
+      const swaps = (out.swaps ?? []).slice(0, 3).map((s) => {
+        const uses = (Array.isArray(s.uses) ? s.uses : []).map((u) => str(u, 120)).filter((u): u is string => !!u).slice(0, 8);
+        const short = uses.filter((u) => !inStock(index, u));
+        return { how: str(s.how, 500) ?? '', uses: uses.map((u) => [u]), ready: uses.length > 0 && short.length === 0, short };
+      }).filter((s) => s.how);
+      return { ingredient: ing.name, swaps };
+    });
   });
 
   // Nutrition per serving. Real food data (USDA FoodData Central, then Open Food Facts) for every ingredient it can
