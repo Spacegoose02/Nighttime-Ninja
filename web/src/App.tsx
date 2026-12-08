@@ -15,6 +15,7 @@ import { Modal } from './components/Dialog.tsx';
 import { TimerBar } from './components/Timers.tsx';
 import { Icon, type IconName } from './components/Icon.tsx';
 import { CommandBar } from './components/CommandBar.tsx';
+import { OfflineBanner } from './components/OfflineBanner.tsx';
 import { t } from './i18n.ts';
 import { hasRememberedShare } from './share.ts';
 
@@ -154,6 +155,7 @@ export function App() {
     <div className="layout">
       <Rail onSearch={openSearch} />
       <main className="main">
+        <OfflineBanner />
         <Suspense fallback={<div className="center-screen"><RaccoonAvatar variant="chef" size={72} title="Loading" /></div>}>
           <Routes>
             <Route path="/" element={<Dashboard />} />

@@ -64,7 +64,11 @@ describe('offline outbox', () => {
   it('forgets everything on sign-out', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
     await sendOrQueue('/a', 'PATCH', {});
+    const deleted: string[] = [];
+    vi.stubGlobal('caches', { delete: async (name: string) => { deleted.push(name); return true; } });
     await forgetDevice();
+    vi.unstubAllGlobals();
     expect(pending()).toHaveLength(0);
+    expect(deleted.sort()).toEqual(['nn-api', 'nn-img']);
   });
 });

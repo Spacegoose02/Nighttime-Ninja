@@ -215,5 +215,10 @@
   "How many {item}": "Cuántos {item}",
   "Items are added to what’s already in your Kroger cart. Check out on Kroger when you’re ready.": "Los artículos se suman a lo que ya hay en tu carrito de Kroger. Paga en Kroger cuando quieras.",
   "Sending…": "Enviando…",
-  "Add {count} to cart": "Añadir {count} al carrito"
+  "Add {count} to cart": "Añadir {count} al carrito",
+  "You're offline.": "Sin conexión.",
+  "Showing what was saved on this device.": "Se muestra lo guardado en este dispositivo.",
+  "1 change will sync when you reconnect.": "1 cambio se sincronizará al volver la conexión.",
+  "{n} changes will sync when you reconnect.": "{n} cambios se sincronizarán al volver la conexión.",
+  "Shopping list changes sync when you reconnect.": "Los cambios en la lista de la compra se sincronizan al volver la conexión."
 }

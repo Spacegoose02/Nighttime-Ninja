@@ -84,8 +84,11 @@ export function flushOutbox(): Promise<number> {
   return flushing;
 }
 
-/** On sign-out: forget queued changes and the offline copy of the shopping list, so a shared device keeps nothing. */
+/** On sign-out: forget queued changes and the offline copies of the home's lists, recipes and photos, so a shared device keeps nothing. */
 export async function forgetDevice(): Promise<void> {
   try { localStorage.removeItem(KEY); } catch { /* private mode */ }
-  if ('caches' in window) await caches.delete('nn-api').catch(() => {});
+  if ('caches' in window) {
+    await caches.delete('nn-api').catch(() => {});
+    await caches.delete('nn-img').catch(() => {});
+  }
 }
