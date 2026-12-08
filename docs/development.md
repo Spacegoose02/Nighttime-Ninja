@@ -24,6 +24,15 @@ npm run typecheck
 | `apps/desktop/` | Electron wrapper for the Windows EXE. |
 | `unraid/` | Unraid Community Applications template. |
 
+## The API reference
+
+The API reference is built from the server's own routes: each route's request shape (from `server/src/schemas.ts`) and the comment written above it in the code. A running server serves it at `/api/docs`, with the OpenAPI 3.1 document at `/api/openapi.json`, so those always match the code. When you add or change a route, give it a one-line comment saying what it does and a `schema: body(...)` for the fields it takes, then refresh the copy on the documentation site:
+
+```bash
+npm run api-docs            # rewrites docs/api.md and docs/openapi.json
+npm run api-docs -- --check # exits 1 if they're out of date
+```
+
 Building the apps yourself:
 
 ```bash
