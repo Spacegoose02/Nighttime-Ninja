@@ -38,7 +38,7 @@ The search box finds the right tab by what's on it.
 | `LOCAL_LOGIN` | Name-only quick sign-in: `lan` (home network only), `off`, or `anywhere`. |
 | `TRUST_PROXY` | Reverse proxies allowed to set X-Forwarded headers. Defaults to loopback and private networks. |
 | `SESSION_SECRET` | Optional. Generated and saved in the data folder if empty. |
-| `KROGER_CLIENT_ID`, `KROGER_CLIENT_SECRET` | Optional, free from [developer.kroger.com](https://developer.kroger.com). Turns on live prices and sale matching. |
+| `KROGER_CLIENT_ID`, `KROGER_CLIENT_SECRET` | Optional, free from [developer.kroger.com](https://developer.kroger.com). Turns on live prices and sale matching, and sending the shopping list to a Kroger cart (see [Kroger cart](#kroger-cart) below). |
 | `ANTHROPIC_API_KEY` | Optional, from [console.anthropic.com](https://console.anthropic.com). Turns on every AI feature: Chef Gordy, the Mixologist (Rocco), Plan my week, recipe photos and video import, nutrition estimates for ingredients the food databases can't match, and receipt scanning. `ANTHROPIC_MODEL` sets the default Claude model (`claude-opus-5-5`); admins can switch it in **Settings → Server**. Gordy and Rocco can also search the web (up to 3 searches a reply, billed to the same key, with sources listed under the reply); admins can turn that off in the same place. |
 | `FDC_API_KEY` | Optional, free from [fdc.nal.usda.gov](https://fdc.nal.usda.gov/api-key-signup). Recipe nutrition comes from USDA FoodData Central (then Open Food Facts) without it, using USDA's shared `DEMO_KEY`, which allows about 30 lookups an hour. Each ingredient is looked up once and remembered, so most homes never need a key. |
 | `NUTRITION_LOOKUPS` | Set to `off` to never contact USDA or Open Food Facts for nutrition. With AI set up, the AI then estimates every recipe. |
@@ -63,3 +63,23 @@ Photos are stored in `uploads/` in the same data folder. To keep everything, bac
 To restore, press **Restore** next to a backup in **Settings → Server → Backups** (admins only). The server first saves how things are right now as a "Before a restore" backup (the last 3 are kept), then puts the whole database back to the backup you picked while it keeps running. To undo a restore, restore that "Before a restore" backup. A backup from an older release is brought up to date as it's restored; one from a newer release is refused. Photos in `uploads/` aren't changed, and anyone whose sign-in didn't exist yet in the backup has to sign in again.
 
 You can still restore by hand: stop the server, replace `nighttime-ninja.db` in the data folder with the backup file (and delete any `nighttime-ninja.db-wal` and `nighttime-ninja.db-shm` next to it), and start it again.
+
+## Kroger cart
+
+Send a shopping list straight to a Kroger cart (Kroger, Ralphs, Fred Meyer, King Soopers, Smith's, Fry's and the other
+Kroger stores) for pickup or delivery. Nighttime Ninja only adds to the cart. It can't see what's in it, check out, or
+see orders, so you still review and pay on kroger.com or in the Kroger app.
+
+1. In your app at [developer.kroger.com](https://developer.kroger.com), make sure the **Cart** and **Products** APIs are
+   on, and add this **redirect URI**: `<PUBLIC_URL>/api/kroger/callback` (for example
+   `https://kitchen.example.com/api/kroger/callback`). `PUBLIC_URL` must be set to the address people use.
+2. Set `KROGER_CLIENT_ID` and `KROGER_CLIENT_SECRET` and restart.
+3. A home manager picks the home's Kroger store in **Settings → Connections → Stores**, then presses **Connect Kroger**
+   and signs in to the Kroger account whose cart should fill up.
+4. Anyone in the home can then open **Shopping → List options → Send to Kroger cart**. Each item still to buy is matched
+   to a product at your store. Untick anything you don't want, pick a different product or amount, choose **Pickup** or
+   **Delivery**, and press **Add to cart**. The product you picked for an item is remembered for next time.
+
+Items are added to what's already in the cart, so sending the same list twice doubles it. Measured items ("2 lb
+chicken") go in as one package; counted items ("3 lemons") go in as that many. The Kroger sign-in is kept encrypted with
+the session secret. **Disconnect** forgets it; whatever is already in the Kroger cart stays there.
