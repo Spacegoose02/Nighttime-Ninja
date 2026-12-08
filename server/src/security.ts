@@ -1,7 +1,9 @@
 // Password hashing, two-factor codes, rate limiting and HTTP hardening. Built on node:crypto only.
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
+import { lookup as dnsLookup, type LookupAddress, type LookupOptions } from 'node:dns';
 import net from 'node:net';
+import { Agent, fetch as undiciFetch } from 'undici';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { HttpError } from './util.ts';
 
@@ -197,6 +199,37 @@ export function isBlockedAddress(ip: string): boolean {
   return true; // not an IP address at all: refuse rather than guess
 }
 
+const PRIVATE_LINK = "That link points into a private network, so the server won't fetch it";
+
+/**
+ * Connections made by publicFetch look the name up again here and refuse private answers. Checking the name first and
+ * letting fetch() look it up a second time would let a site answer with a public address for the check and a private
+ * one for the connection (DNS rebinding).
+ */
+const publicOnly = new Agent({
+  connect: {
+    lookup: ((hostname: string, options: LookupOptions, callback: (err: NodeJS.ErrnoException | null, address?: string | LookupAddress[], family?: number) => void) => {
+      dnsLookup(hostname, { ...options, all: true }, (err, addresses) => {
+        if (err) return callback(err);
+        if (!addresses.length || addresses.some((a) => isBlockedAddress(a.address))) {
+          return callback(Object.assign(new Error(PRIVATE_LINK), { code: 'EPRIVATELINK' }));
+        }
+        if (options?.all) return callback(null, addresses);
+        return callback(null, addresses[0].address, addresses[0].family);
+      });
+    }) as never,
+  },
+});
+
+type Transport = (url: URL, init: RequestInit, allowPrivate: boolean) => Promise<Response>;
+export const defaultTransport: Transport = (url, init, allowPrivate) =>
+  undiciFetch(url, { ...(init as object), ...(allowPrivate ? {} : { dispatcher: publicOnly }) }) as unknown as Promise<Response>;
+let transport = defaultTransport;
+/** Tests: a stand-in for the network. null puts the real one back. */
+export function setPublicFetchTransport(t: Transport | null): void {
+  transport = t ?? defaultTransport;
+}
+
 /**
  * fetch() for addresses people type in (recipe links, feeds). Refuses anything that resolves to the home network,
  * checking every redirect too, so an account on the server can't use it to poke at the router or other devices.
@@ -207,7 +240,13 @@ export async function publicFetch(input: string | URL, init: RequestInit = {}, a
   for (let hop = 0; hop <= 5; hop++) {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new HttpError(400, 'Only http and https links work');
     if (!allowPrivate) await assertPublicHost(url.hostname);
-    const res = await fetch(url, { ...init, redirect: 'manual' });
+    let res: Response;
+    try {
+      res = await transport(url, { ...init, redirect: 'manual' }, allowPrivate);
+    } catch (err) {
+      if ((err as { cause?: { code?: string } }).cause?.code === 'EPRIVATELINK') throw new HttpError(400, PRIVATE_LINK);
+      throw err;
+    }
     const next = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
     if (!next) return res;
     await res.body?.cancel();
@@ -225,7 +264,7 @@ async function assertPublicHost(hostname: string): Promise<void> {
     throw new HttpError(400, `Couldn't find ${hostname}`);
   }
   if (!addresses.length || addresses.some(isBlockedAddress)) {
-    throw new HttpError(400, "That link points into a private network, so the server won't fetch it");
+    throw new HttpError(400, PRIVATE_LINK);
   }
 }
 

@@ -51,7 +51,7 @@ The search box finds the right tab by what's on it.
 
 1. Put it behind a reverse proxy with HTTPS (Nginx Proxy Manager, SWAG, Caddy, Traefik or a Cloudflare Tunnel) and set `PUBLIC_URL` to the https address. Passkeys and Google sign-in need this.
 2. Keep `SIGNUP_MODE=invite` so only people with one of your homes' join codes can make accounts.
-3. Everyone should set a password and turn on two-factor or add a passkey in **Settings → Sign-in and security**. Quick sign-in keeps working at home but is refused from the internet. (The app tells home from internet by IP address, so always go through the reverse proxy. If you forward a port straight to the container, set `LOCAL_LOGIN=off`.)
+3. Everyone should set a password and turn on two-factor or add a passkey in **Settings → Sign-in and security**. Quick sign-in keeps working at home but is refused from the internet. (The app tells home from internet by IP address, so always go through the reverse proxy. If you forward a port straight to the container, set `LOCAL_LOGIN=off`. Also set it to `off` on **Docker Desktop (Windows and Mac)**, and behind any proxy that doesn't send `X-Forwarded-For`: there, every visitor arrives from a private address and would count as home.)
 4. If someone gets locked out, an admin can hand them a temporary password or clear their two-factor in **Settings → Users**.
 
 ## Backups

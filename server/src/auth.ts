@@ -184,6 +184,7 @@ export function trustedPeer(addr: string | undefined, trusted: string[]): boolea
   const toNum = (s: string) => s.split('.').reduce((n, o) => (n << 8) + Number(o), 0) >>> 0;
   return trusted.some((t) => {
     if (t === 'private') return isPrivateAddress(ip);
+    if (t === 'loopback') return ip === '::1' || ip.startsWith('127.');
     if (!t.includes('/')) return t === ip;
     const [net, bits] = t.split('/');
     if (!ipv4.test(ip) || !ipv4.test(net)) return false;
