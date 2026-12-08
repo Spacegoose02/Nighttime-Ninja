@@ -57,7 +57,9 @@ export const config = {
       userHeader: process.env.FORWARD_AUTH_HEADER.toLowerCase(),
       emailHeader: (process.env.FORWARD_AUTH_EMAIL_HEADER || 'remote-email').toLowerCase(),
       nameHeader: (process.env.FORWARD_AUTH_NAME_HEADER || 'remote-name').toLowerCase(),
-      trusted: list(process.env.FORWARD_AUTH_TRUSTED || 'private'),
+      // Only the proxy itself may vouch for people. Defaults to this machine; list your proxy's address (or its Docker
+      // network) in FORWARD_AUTH_TRUSTED. "private" (every LAN and Docker address) still works but is too broad for most.
+      trusted: list(process.env.FORWARD_AUTH_TRUSTED || 'loopback'),
     }
     : null,
   kroger: process.env.KROGER_CLIENT_ID && process.env.KROGER_CLIENT_SECRET

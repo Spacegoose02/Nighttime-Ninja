@@ -32,6 +32,8 @@ test('trusted proxy addresses: private ranges, single IPs and CIDRs', () => {
   assert.ok(!trustedPeer('198.51.101.1', ['198.51.100.0/24']));
   assert.ok(trustedPeer('203.0.113.9', ['203.0.113.9']));
   assert.ok(!trustedPeer(undefined, ['private']));
+  assert.ok(trustedPeer('::1', ['loopback']) && trustedPeer('::ffff:127.0.0.1', ['loopback']));
+  assert.ok(!trustedPeer('172.18.0.4', ['loopback']), 'the default trusts only this machine, not every Docker or LAN address');
 });
 
 test('forward-auth signs people in from the proxy header, and only from the proxy', async () => {

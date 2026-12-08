@@ -50,7 +50,7 @@ Besides passwords, passkeys and Google, Nighttime Ninja can let your **reverse p
 | `FORWARD_AUTH_HEADER` | (off) | The username header. Tinyauth and Authelia use `Remote-User`. Setting this turns forward-auth on. |
 | `FORWARD_AUTH_EMAIL_HEADER` | `Remote-Email` | Optional. Used to link an existing account with the same email. |
 | `FORWARD_AUTH_NAME_HEADER` | `Remote-Name` | Optional. The display name for new accounts. |
-| `FORWARD_AUTH_TRUSTED` | `private` | Addresses allowed to send the header: `private` (loopback, LAN and Docker networks), single IPs and IPv4 CIDRs, comma-separated, e.g. `172.18.0.0/16`. |
+| `FORWARD_AUTH_TRUSTED` | `loopback` | Addresses allowed to send the header: your proxy's IP, or its Docker network as an IPv4 CIDR, comma-separated, e.g. `172.18.0.0/16`. `loopback` means this machine only. `private` (any LAN or Docker address) still works but lets any device on your network sign in as anyone, so the server warns about it at start. |
 
 How it behaves:
 
@@ -61,7 +61,7 @@ How it behaves:
 - Nighttime Ninja's own two-factor isn't asked for; your proxy's login is the gate.
 - Name-only quick sign-in can't be used to get into an account the proxy signs in.
 - Tablets and apps that signed in with a session (pairing code, password) keep working, and so do home API tokens (Home Assistant, Den Duty, BookBandit). A request with a session or token never looks at the header.
-- **Keep the container off the internet except through the proxy.** If you publish its port directly, set `FORWARD_AUTH_TRUSTED` to your proxy's exact address.
+- **Keep the container off the internet except through the proxy,** and set `FORWARD_AUTH_TRUSTED` to your proxy's exact address or network. Since 0.26.0 the default trusts only the same machine; before that it trusted every private address.
 
 ## One Tinyauth for Nighttime Ninja, Den Duty and BookBandit
 

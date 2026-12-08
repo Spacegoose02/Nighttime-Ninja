@@ -138,9 +138,11 @@ export function kitchenOwlRoutes(app: FastifyInstance, db: DatabaseSync): void {
     return importKitchenOwl(db, ctx.homeId, ctx.user?.id ?? null, data);
   });
 
-  // Pull straight from a running KitchenOwl server. The token is used once and never stored.
+  // Pull straight from a running KitchenOwl server. The token is used once and never stored. The server is usually on
+  // the home network, so this can reach private addresses; that's why it's limited to home managers (not members or
+  // API tokens), who could already point Den Duty at the home network.
   app.post('/api/homes/:homeId/import/kitchenowl/server', async (req) => {
-    const ctx = homeCtx(db, req);
+    const ctx = homeCtx(db, req, 'manager');
     const b = (req.body ?? {}) as Row;
     const ko = koClient(requireStr(b.url, 'KitchenOwl address', 500), requireStr(b.token, 'Token', 4000));
     const householdId = str(b.householdId, 20);

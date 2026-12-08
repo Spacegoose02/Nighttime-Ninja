@@ -267,6 +267,19 @@ test('KitchenOwl export file import', async () => {
   assert.equal(recipes[0].title, 'Chili');
 });
 
+test('only home managers can make the server connect to a KitchenOwl server', async () => {
+  const { login, call } = await setup();
+  const a = await login('Owner');
+  const b = await login('Guest');
+  const { body: home } = await call(a, 'POST', '/api/homes', { name: 'Home' });
+  const base = `/api/homes/${home.id}`;
+  await call(b, 'POST', '/api/homes/join', { code: (await call(a, 'GET', base)).body.joinCode });
+  const { body: tok } = await call(a, 'POST', `${base}/tokens`, { name: 'Automation' });
+  const target = { url: 'http://192.168.1.1:8080', token: 'x' };
+  assert.equal((await call(b, 'POST', `${base}/import/kitchenowl/server`, target)).status, 403);
+  assert.equal((await call({ authorization: `Bearer ${tok.token}` }, 'POST', `${base}/import/kitchenowl/server`, target)).status, 403);
+});
+
 test('pairing a device signs it in once', async () => {
   const { login, call, app } = await setup();
   const a = await login('Pairer');
@@ -611,20 +624,37 @@ test('recipe import and feeds refuse links into the home network, even through a
   assert.equal(mapped.status, 400);
   assert.match(mapped.body.error, /private network/);
 
-  const realFetch = globalThis.fetch;
+  const { setPublicFetchTransport } = await import('./security.ts');
   const hits: string[] = [];
-  globalThis.fetch = (async (url: string | URL | Request) => {
+  setPublicFetchTransport(async (url) => {
     hits.push(String(url));
     if (String(url).includes('127.0.0.1')) return new Response('secret');
     return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1:9000/secret' } });
-  }) as typeof fetch;
+  });
   try {
     await assert.rejects(publicFetch('http://93.184.216.34/recipe'), /private network/);
     assert.deepEqual(hits, ['http://93.184.216.34/recipe']);
     // Self-hosters who import from their own LAN servers can turn the check off.
     assert.equal((await publicFetch('http://93.184.216.34/recipe', {}, true)).status, 200);
   } finally {
-    globalThis.fetch = realFetch;
+    setPublicFetchTransport(null);
+  }
+});
+
+test('publicFetch checks the address it actually connects to, so DNS rebinding cannot reach the home network', async () => {
+  const http = await import('node:http');
+  const { defaultTransport, publicFetch } = await import('./security.ts');
+  const server = http.createServer((_req, res) => res.end('secret')).listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  try {
+    const { port } = server.address() as { port: number };
+    // Skipping publicFetch's up-front check: the connection itself looks localhost up and refuses 127.0.0.1.
+    await assert.rejects(defaultTransport(new URL(`http://localhost:${port}/`), {}, false), (err: { cause?: { code?: string } }) => err.cause?.code === 'EPRIVATELINK');
+    await assert.rejects(publicFetch(`http://localhost:${port}/`), /private network/);
+    // With the check turned off the same server answers, so the refusal above came from the address check.
+    assert.equal(await (await publicFetch(`http://localhost:${port}/`, {}, true)).text(), 'secret');
+  } finally {
+    server.close();
   }
 });
 
