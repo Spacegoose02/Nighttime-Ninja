@@ -2,6 +2,13 @@
 
 Every release, newest first. The full notes for each one are on its [GitHub release page](https://github.com/Spacegoose02/Nighttime-Ninja/releases).
 
+## [0.26.1](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.26.1) - 2026-12-10
+
+A feature guide with screenshots in the docs, and dependency updates.
+
+- **Feature guide:** a new [Using the app](docs/guide/index.md) section in the docs tours Recipes, Pantry, Shopping, the meal plan, Chef Gordy and the Mixologist, Deals and Feed, and your home settings, with screenshots. The docs home page is back in step with the README.
+- **Updates:** Electron 45.6.1 for the Windows app, newer icons, and newer GitHub Actions.
+
 ## [0.26.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.26.0) - 2026-12-10
 
 Ingredient swaps, Kroger cart, backup restore from Settings, offline use, faster loading, an API reference and security fixes.
