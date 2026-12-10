@@ -81,6 +81,7 @@ The server backs up its database every night and before every upgrade, into `bac
 
 ## More
 
+- [Using the app](docs/guide/index.md): a page-by-page tour with screenshots
 - [Settings and putting it on the internet](docs/settings.md)
 - [Android and Windows apps](docs/apps.md)
 - [AI helpers, with Claude or your own AI server](docs/ai.md)
