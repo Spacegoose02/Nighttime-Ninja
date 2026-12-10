@@ -7,7 +7,7 @@ nav_order: 8.5
 
 # API reference
 
-Every route the server has (180 of them, as of version 0.25.0), with the fields each one takes. Field names in **bold** are required.
+Every route the server has (180 of them, as of version 0.26.0), with the fields each one takes. Field names in **bold** are required.
 
 - **On your own server**, open `/api/docs` (for example `http://YOUR_SERVER:8080/api/docs`) for a searchable version of this page that always matches the version you run.
 - **For code generators, Postman or Insomnia**, import [openapi.json](openapi.json) (OpenAPI 3.1), or `/api/openapi.json` from your server.

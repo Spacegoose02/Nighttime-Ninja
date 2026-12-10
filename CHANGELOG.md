@@ -2,6 +2,19 @@
 
 Every release, newest first. The full notes for each one are on its [GitHub release page](https://github.com/Spacegoose02/Nighttime-Ninja/releases).
 
+## [0.26.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.26.0) - 2026-12-10
+
+Ingredient swaps, Kroger cart, backup restore from Settings, offline use, faster loading, an API reference and security fixes.
+
+- **Ingredient swaps:** the ready-to-cook check suggests swaps for missing ingredients and marks the ones you can make from the pantry. With AI set up, Gordy can suggest one too.
+- **Send to Kroger cart:** match the shopping list to products at your Kroger store and add them to your cart for pickup or delivery. Needs the Cart API and a redirect URI in your Kroger developer app; see [docs/settings.md](docs/settings.md#kroger-cart).
+- **Restore a backup:** admins can restore from Settings → Server → Backups without stopping the server. The current database is saved first so a restore can be undone.
+- **Offline:** every page opens offline, and recipes you've opened can be cooked from with no connection. A note shows when you're offline.
+- **Faster and friendlier:** compressed responses, cached built files, a much faster recipe list, helpful empty and not-found screens, phone layout fixes, and Undo when deleting a recipe.
+- **API reference:** `/api/docs` and `/api/openapi.json` on every server, and [docs/api.md](docs/api.md).
+- **Security:** fixes for fetching private addresses, join-code guessing and small leaks. KitchenOwl server import is managers-only. `FORWARD_AUTH_TRUSTED` now defaults to `loopback`: set it to your proxy's address or network if the proxy runs in another container.
+- **Updates:** Android app on Capacitor 9 (Android 8.0+, local network permission on Android 17), @fastify/static 11, Vite 8.4.
+
 ## [0.25.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.25.0) - 2026-11-30
 
 Voice adds, real nutrition data, item sizes for I cooked this, and sharing recipes from your phone.
