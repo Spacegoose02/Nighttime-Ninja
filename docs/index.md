@@ -30,16 +30,17 @@ permalink: /
 ## What it does
 
 - **Recipes** in one standard format, imported from recipe websites (schema.org), pasted text, files, **Mealie**, **Tandoor**, **Paprika** or **KitchenOwl**, and exported as a Paprika file the others can open. Scale servings, cook mode, and share any recipe with a public link.
-- **Ready to cook**: every recipe shows whether your pantry has what it needs. Tap **I cooked this** and the ingredients are taken out of inventory, even when the recipe says "1/2 cup chopped onion" and the pantry counts onions, or a can's size is set ("each can is 15 oz"). **Little helpers** suggests jobs kids can do on each recipe, by age.
+- **Ready to cook**: every recipe shows whether your pantry has what it needs. Out of something? It suggests a swap you can make from the pantry (no buttermilk: milk and lemon juice), and Gordy suggests one when the built-in list has none. Tap **I cooked this** and the ingredients are taken out of inventory, even when the recipe says "1/2 cup chopped onion" and the pantry counts onions, or a can's size is set ("each can is 15 oz"). **Little helpers** suggests jobs kids can do on each recipe, by age.
 - **Kitchen tools**: tick off the gear you own (air fryer, stand mixer, cocktail shaker and so on). Recipes that need something you don't have get a 🍳 note, the recipe list can show only what you can make, and Gordy and Rocco cook around what you've got.
 - **Pantry inventory** with green photo/icon tiles, low-stock warnings, expiry dates and a full **history** of every change.
 - **Shopping lists**: Main plus as many as you like (a quick trip, long-term buys), with items you can move between them. Quick add (“2 lb chicken, milk, 3 avocados”), suggestions from what you buy most, purchase history, and checked-off items flowing into the pantry.
+- **Requests from the kids**: link [Den Duty](https://github.com/Spacegoose02/den-duty) (the family's chore app) with a home API token and the groceries kids pick there land in **Shopping → Requests**. Say yes and it goes on the list you pick (with who asked), or no; the kid sees the answer in Den Duty. Other apps can use the same API (`/api/homes/:homeId/shopping/requests`). Link it back from **Settings → Connections → Den Duty** and every Little helpers job on a recipe gets an **Ask … to help** button that sends it to that kid as a chore ([docs/den-duty.md](den-duty.md)).
 - **7-day meal plan** that can fill the shopping list for the week, and **syncs both ways with Google Calendar** (move or delete a meal there and the plan follows) or shows up as a subscribed calendar. **Prep sessions** turn the week's meals into one batch-prep list.
 - **Homes**: create a home or join one with a code. **Home managers** run members and settings; **server admins** see everyone.
 - **Strong sign-in** that's safe to put on the internet: passwords (scrypt), **two-factor codes** with recovery codes, **passkeys**, **Google** (OIDC), invite-only sign-up, rate limiting, a list of signed-in devices you can sign out, and **pairing codes** for tablets. Name-only quick sign-in only works from your home network.
 - **US measurements**: metric amounts and °C are shown as cups, ounces, pounds and °F (or switch to metric).
 - **Deals**: live prices and sales from the Kroger API, sending the shopping list to your Kroger cart for pickup or delivery, plus one-tap search, weekly ads and coupons for Walmart, Food Lion, Kroger, BJ's, Sam's Club and more.
-- **Chef Gordy**: an AI cook (Claude) that plans your week from what you have, answers cooking questions with web sources, and saves recipes when you ask.
+- **Chef Gordy**: an AI cook (Claude) that plans your week from what you have, answers cooking questions with web sources, reads your recipe book (only your household's), and saves recipes when you ask.
 - **Mixologist**: chat with an AI bartender (Claude) that knows what's in your bar and pantry, an **Idea Zone** that turns a drink style into recipes you can make now (or adds the one or two missing bottles to your list), your saved cocktails, and a bar measurement converter and batch scaler.
 - **Feed**: follow cooks' YouTube channels, blogs or any RSS feed and watch new videos in the app.
 - **Home Assistant**: token-based API with a summary sensor and a shopping-list service.
@@ -59,6 +60,7 @@ Everything works with no outside accounts. A few extras switch on when you add a
 | Chef Gordy, Mixologist chat and Idea Zone, Plan my week, recipe from photos or videos, nutrition for ingredients the food databases don't know, receipt scanning | `ANTHROPIC_API_KEY`, or your own AI server (Ollama, LM Studio) with `AI_BASE_URL` |
 | Live Kroger prices, sale matching and sending the list to a Kroger cart | `KROGER_CLIENT_ID` and `KROGER_CLIENT_SECRET` |
 | Google sign-in, Google Calendar sync | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `PUBLIC_URL` |
+| Single sign-on through your reverse proxy (Tinyauth, Authelia…) | `FORWARD_AUTH_HEADER` (see [docs/single-sign-on.md](single-sign-on.md)) |
 | Barcode product details | Nothing (uses Open Food Facts) |
 
 ## Quick start with Docker
@@ -87,6 +89,7 @@ The server backs up its database every night and before every upgrade, into `bac
 
 ## More
 
+- [Using the app](guide/index.md): a page-by-page tour with screenshots
 - [Settings and putting it on the internet](settings.md)
 - [Android and Windows apps](apps.md)
 - [AI helpers, with Claude or your own AI server](ai.md)
@@ -96,6 +99,8 @@ The server backs up its database every night and before every upgrade, into `bac
 - [Home Assistant](home-assistant.md)
 - [Voice assistants](voice.md)
 - [Google sign-in](google-sign-in.md)
+- [Single sign-on with Tinyauth and other reverse proxies](single-sign-on.md)
+- [Den Duty (chores)](den-duty.md)
 - [API reference](api.md): every route and the fields it takes, for building your own integration. Your server also serves it at `/api/docs`, and the OpenAPI document at `/api/openapi.json`.
 - [Development](development.md) and [Contributing](https://github.com/Spacegoose02/Nighttime-Ninja/blob/main/CONTRIBUTING.md)
 
