@@ -13,9 +13,9 @@
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "5.3.1",
-    "@simplewebauthn/browser": "^14.0.0",
+    "@simplewebauthn/browser": "^14.2.0",
     "barcode-detector": "3.2.5",
-    "lucide-react": "1.88.0",
+    "lucide-react": "1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
