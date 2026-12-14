@@ -28,7 +28,8 @@ export const ICON_GROUPS: { name: string; icons: PantryIcon[] }[] = [
   ] },
   { name: 'Meat & Seafood', icons: [
     { emoji: '🥩', name: 'Steak', words: 'beef pork lamb meat' }, { emoji: '🍖', name: 'Meat on the bone', words: 'ribs roast' },
-    { emoji: '🍗', name: 'Poultry leg', words: 'chicken turkey wings drumstick' }, { emoji: '🥓', name: 'Bacon' },
+    { emoji: '🍗', name: 'Poultry leg', words: 'chicken turkey wings drumstick' }, { emoji: '🦃', name: 'Turkey', words: 'poultry thanksgiving roast' },
+    { emoji: '🦆', name: 'Duck', words: 'poultry roast' }, { emoji: '🥓', name: 'Bacon' },
     { emoji: '🌭', name: 'Hot dog', words: 'sausage frank bratwurst' }, { emoji: '🍔', name: 'Burger', words: 'ground beef patty' },
     { emoji: '🐟', name: 'Fish', words: 'salmon cod tilapia' }, { emoji: '🍣', name: 'Sushi', words: 'sashimi tuna' },
     { emoji: '🦐', name: 'Shrimp', words: 'prawns' }, { emoji: '🍤', name: 'Fried shrimp', words: 'tempura' },
@@ -52,7 +53,7 @@ export const ICON_GROUPS: { name: string; icons: PantryIcon[] }[] = [
     { emoji: '🌾', name: 'Grain', words: 'flour wheat oats barley' }, { emoji: '🫘', name: 'Beans', words: 'lentils chickpeas' },
     { emoji: '🥜', name: 'Peanuts', words: 'nuts peanut butter' }, { emoji: '🌰', name: 'Chestnut', words: 'nuts hazelnut acorn' },
     { emoji: '🌻', name: 'Sunflower', words: 'seeds sunflower oil' }, { emoji: '🥣', name: 'Cereal bowl', words: 'oatmeal granola' },
-    { emoji: '🍯', name: 'Honey', words: 'syrup molasses' }, { emoji: '🧂', name: 'Salt', words: 'spice seasoning shaker' },
+    { emoji: '🍯', name: 'Honey', words: 'syrup molasses' }, { emoji: '🍁', name: 'Maple syrup', words: 'syrup pancake' }, { emoji: '🧂', name: 'Salt', words: 'spice seasoning shaker' },
     { emoji: '🫗', name: 'Pouring liquid', words: 'oil vinegar sauce' }, { emoji: '🧊', name: 'Ice' },
   ] },
   { name: 'Meals', icons: [
@@ -89,7 +90,8 @@ export const ICON_GROUPS: { name: string; icons: PantryIcon[] }[] = [
     { emoji: '🛍️', name: 'Bags', words: 'trash bags zip bags' }, { emoji: '🗑️', name: 'Trash can' }, { emoji: '🪥', name: 'Toothbrush', words: 'toothpaste' },
     { emoji: '💊', name: 'Medicine', words: 'vitamins pills' }, { emoji: '🩹', name: 'Bandage' }, { emoji: '🔋', name: 'Batteries' },
     { emoji: '💡', name: 'Light bulb' }, { emoji: '🕯️', name: 'Candle' }, { emoji: '🧤', name: 'Gloves' },
-    { emoji: '🍽️', name: 'Plate', words: 'paper plates' }, { emoji: '🥄', name: 'Spoon', words: 'utensils' }, { emoji: '🥢', name: 'Chopsticks' },
+    { emoji: '🍽️', name: 'Plate', words: 'paper plates' }, { emoji: '🥄', name: 'Spoon', words: 'utensils' }, { emoji: '🥢', name: 'Chopsticks' }, { emoji: '🔪', name: 'Knife', words: 'cutlery kitchenware' },
+    { emoji: '🪒', name: 'Razor', words: 'shaving toiletries' }, { emoji: '🔥', name: 'Grill fuel', words: 'charcoal propane lighter' }, { emoji: '🪴', name: 'Potted plant', words: 'herbs plant' },
     { emoji: '🐶', name: 'Dog food', words: 'pet' }, { emoji: '🐱', name: 'Cat food', words: 'pet litter' }, { emoji: '🦴', name: 'Dog treats', words: 'bone' },
     { emoji: '📦', name: 'Box', words: 'package bulk' },
   ] },

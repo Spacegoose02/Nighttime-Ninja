@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="fur" cx="50%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#a4acd8"/>
+      <stop offset="65%" stop-color="#828ab8"/>
+      <stop offset="100%" stop-color="#6b72a0"/>
+    </radialGradient>
+    <linearGradient id="mask" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2a2f40"/>
+      <stop offset="100%" stop-color="#1b1f2b"/>
+    </linearGradient>
+    <radialGradient id="muzzle" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e4ecf3"/>
+    </radialGradient>
+    <radialGradient id="blush" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f48fa4" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#f48fa4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#141b2d"/>
+  <!-- body & white coat -->
+  <ellipse cx="256" cy="455" rx="145" ry="95" fill="#f8fafc"/>
+  <path d="M165 390 q91 45 182 0 l-18 90 h-146 z" fill="#ffffff"/>
+  <!-- red/white neckerchief -->
+  <path d="M185 375 q71 38 142 0 l-71 58 z" fill="#e63946"/>
+  <circle cx="256" cy="396" r="10" fill="#46ead8"/>
+  <!-- ears -->
+  <circle cx="145" cy="175" r="52" fill="#7c84b2"/>
+  <circle cx="367" cy="175" r="52" fill="#7c84b2"/>
+  <circle cx="145" cy="178" r="29" fill="#f0cdd6"/>
+  <circle cx="367" cy="178" r="29" fill="#f0cdd6"/>
+  <!-- chef toque -->
+  <path d="M168 95 h176 v58 a18 18 0 0 1 -18 14 h-140 a18 18 0 0 1 -18 -14 z" fill="#ffffff"/>
+  <circle cx="190" cy="84" r="38" fill="#ffffff"/>
+  <circle cx="256" cy="64" r="46" fill="#ffffff"/>
+  <circle cx="322" cy="84" r="38" fill="#ffffff"/>
+  <path d="M168 142 h176" stroke="#cbd5e1" stroke-width="6"/>
+  <!-- head -->
+  <ellipse cx="256" cy="268" rx="148" ry="120" fill="url(#fur)"/>
+  <path d="M256 152 q-15 36 0 74 q15 -38 0 -74z" fill="#59608c" opacity="0.85"/>
+  <path d="M164 202 q28 -12 56 -2" stroke="#eef2fa" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <path d="M292 200 q28 -10 56 2" stroke="#eef2fa" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <!-- bandit mask -->
+  <path d="M116 250 c0 -40 52 -60 96 -50 c18 4 30 14 44 14 c14 0 26 -10 44 -14 c44 -10 96 10 96 50 c0 44 -40 58 -80 52 c-24 -3 -42 -16 -60 -16 c-18 0 -36 13 -60 16 c-40 6 -80 -8 -80 -52z" fill="url(#mask)"/>
+  <!-- muzzle & blush -->
+  <ellipse cx="256" cy="318" rx="98" ry="68" fill="url(#muzzle)"/>
+  <circle cx="176" cy="308" r="28" fill="url(#blush)"/>
+  <circle cx="336" cy="308" r="28" fill="url(#blush)"/>
+  <!-- glossy eyes -->
+  <circle cx="194" cy="252" r="26" fill="#ffffff"/>
+  <circle cx="318" cy="252" r="26" fill="#ffffff"/>
+  <circle cx="197" cy="254" r="18" fill="#2c315c"/>
+  <circle cx="315" cy="254" r="18" fill="#2c315c"/>
+  <circle cx="197" cy="255" r="11" fill="#15182e"/>
+  <circle cx="315" cy="255" r="11" fill="#15182e"/>
+  <circle cx="190" cy="245" r="7.5" fill="#ffffff"/>
+  <circle cx="308" cy="245" r="7.5" fill="#ffffff"/>
+  <!-- nose & smile -->
+  <ellipse cx="256" cy="298" rx="20" ry="14" fill="#1e222e"/>
+  <ellipse cx="250" cy="294" rx="6.5" ry="3.2" fill="#ffffff" opacity="0.65"/>
+  <path d="M256 312 v11" stroke="#2c2424" stroke-width="7" stroke-linecap="round"/>
+  <path d="M226 326 q15 15 30 0 q15 15 30 0" stroke="#2c2424" stroke-width="7.5" fill="none" stroke-linecap="round"/>
+  <!-- mini pizza in paw -->
+  <g transform="translate(362 396) rotate(-14)">
+    <circle cx="0" cy="0" r="64" fill="#f5c97b" stroke="#d99b43" stroke-width="8"/>
+    <circle cx="0" cy="0" r="50" fill="#e63946"/>
+    <circle cx="-18" cy="-12" r="10" fill="#fef3c7"/>
+    <circle cx="18" cy="14" r="10" fill="#fef3c7"/>
+    <circle cx="16" cy="-18" r="9" fill="#fef3c7"/>
+    <circle cx="-14" cy="20" r="9" fill="#fef3c7"/>
+    <ellipse cx="0" cy="0" rx="8" ry="5" fill="#2f9e44" transform="rotate(30)"/>
+  </g>
+</svg>

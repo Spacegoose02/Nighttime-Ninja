@@ -1,15 +1,67 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-  <rect width="120" height="120" rx="26" fill="#2f7d4f"/>
-  <g transform="translate(0 6)">
-    <path d="M30 18 h60 a12 12 0 0 1 -4 22 h-52 a12 12 0 0 1 -4 -22z" fill="#fff"/>
-    <circle cx="42" cy="18" r="11" fill="#fff"/><circle cx="60" cy="13" r="12" fill="#fff"/><circle cx="78" cy="18" r="11" fill="#fff"/>
-    <circle cx="28" cy="46" r="11" fill="#8d949b"/><circle cx="92" cy="46" r="11" fill="#8d949b"/>
-    <ellipse cx="60" cy="68" rx="38" ry="31" fill="#a3aab1"/>
-    <ellipse cx="60" cy="78" rx="28" ry="19" fill="#f4f4f2"/>
-    <path d="M24 62 q36 -22 72 0 q-6 14 -20 11 q-16 -5 -32 0 q-14 3 -20 -11z" fill="#262a2e"/>
-    <circle cx="45" cy="64" r="5" fill="#fff"/><circle cx="75" cy="64" r="5" fill="#fff"/>
-    <circle cx="46" cy="64" r="2.6" fill="#111"/><circle cx="76" cy="64" r="2.6" fill="#111"/>
-    <ellipse cx="60" cy="80" rx="6" ry="4" fill="#222"/>
-    <path d="M52 88 q8 6 16 0" stroke="#222" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#192238"/>
+      <stop offset="100%" stop-color="#0f1524"/>
+    </linearGradient>
+    <radialGradient id="fur" cx="50%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#a4acd8"/>
+      <stop offset="65%" stop-color="#828ab8"/>
+      <stop offset="100%" stop-color="#6b72a0"/>
+    </radialGradient>
+    <linearGradient id="mask" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2a2f40"/>
+      <stop offset="100%" stop-color="#1b1f2b"/>
+    </linearGradient>
+    <radialGradient id="muzzle" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e4ecf3"/>
+    </radialGradient>
+  </defs>
+  <rect width="120" height="120" rx="26" fill="url(#bg)"/>
+  <!-- subtle stars & crescent -->
+  <circle cx="20" cy="24" r="1.4" fill="#46ead8" opacity="0.8"/>
+  <circle cx="98" cy="28" r="1.6" fill="#fde68a" opacity="0.85"/>
+  <circle cx="102" cy="86" r="1.2" fill="#e0f2fe" opacity="0.6"/>
+  <g transform="translate(0 7)">
+    <!-- chef hat -->
+    <path d="M37 21 h46 v15 a5 5 0 0 1 -5 4 h-36 a5 5 0 0 1 -5 -4z" fill="#ffffff"/>
+    <circle cx="43" cy="18" r="10" fill="#ffffff"/>
+    <circle cx="60" cy="13" r="12" fill="#ffffff"/>
+    <circle cx="77" cy="18" r="10" fill="#ffffff"/>
+    <path d="M37 33 h46" stroke="#cbd5e1" stroke-width="1.8"/>
+    <!-- ears -->
+    <circle cx="30" cy="43" r="12.5" fill="#7c84b2"/>
+    <circle cx="90" cy="43" r="12.5" fill="#7c84b2"/>
+    <circle cx="30" cy="44" r="7" fill="#f0cdd6"/>
+    <circle cx="90" cy="44" r="7" fill="#f0cdd6"/>
+    <!-- head -->
+    <ellipse cx="60" cy="67" rx="37" ry="30" fill="url(#fur)"/>
+    <path d="M60 38 q-3.8 9 0 19 q3.8 -10 0 -19z" fill="#59608c" opacity="0.85"/>
+    <path d="M37 51 q7 -3 14 -0.5" stroke="#eef2fa" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <path d="M69 50.5 q7 -2.5 14 0.5" stroke="#eef2fa" stroke-width="2" stroke-linecap="round" fill="none"/>
+    <!-- bandit mask -->
+    <path d="M25 63 c0 -10 13 -15 24 -12.5 c4.5 1.1 7.5 3.6 11 3.6 c3.5 0 6.5 -2.5 11 -3.6 c11 -2.5 24 2.5 24 12.5 c0 11 -10 14.5 -20 13 c-6 -0.8 -10.5 -4 -15 -4 c-4.5 0 -9 3.2 -15 4 c-10 1.5 -20 -2 -20 -13z" fill="url(#mask)"/>
+    <!-- muzzle & blush -->
+    <ellipse cx="60" cy="79.5" rx="24.5" ry="17" fill="url(#muzzle)"/>
+    <circle cx="40" cy="77" r="5" fill="#f48fa4" opacity="0.4"/>
+    <circle cx="80" cy="77" r="5" fill="#f48fa4" opacity="0.4"/>
+    <!-- glossy eyes -->
+    <circle cx="44.5" cy="63" r="6.5" fill="#ffffff"/>
+    <circle cx="75.5" cy="63" r="6.5" fill="#ffffff"/>
+    <circle cx="45.2" cy="63.5" r="4.5" fill="#2c315c"/>
+    <circle cx="74.8" cy="63.5" r="4.5" fill="#2c315c"/>
+    <circle cx="45.2" cy="63.7" r="2.8" fill="#15182e"/>
+    <circle cx="74.8" cy="63.7" r="2.8" fill="#15182e"/>
+    <circle cx="43.6" cy="61.4" r="1.9" fill="#ffffff"/>
+    <circle cx="73.2" cy="61.4" r="1.9" fill="#ffffff"/>
+    <!-- nose & smile -->
+    <ellipse cx="60" cy="75" rx="5" ry="3.5" fill="#1e222e"/>
+    <ellipse cx="58.6" cy="74" rx="1.6" ry="0.8" fill="#ffffff" opacity="0.65"/>
+    <path d="M60 78.5 v2.8" stroke="#2c2424" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M52.5 82 q3.7 3.8 7.5 0 q3.8 3.8 7.5 0" stroke="#2c2424" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+    <!-- cyan collar gem -->
+    <circle cx="60" cy="99" r="3.8" fill="#46ead8"/>
+    <circle cx="58.8" cy="97.8" r="1.2" fill="#ffffff" opacity="0.8"/>
   </g>
 </svg>
