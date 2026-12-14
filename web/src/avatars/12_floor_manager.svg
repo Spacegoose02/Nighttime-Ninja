@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Floor Manager</title>
+  <defs>
+    <radialGradient id="fur" cx="50%" cy="38%" r="60%">
+      <stop offset="0%" stop-color="#a4acd8"/>
+      <stop offset="65%" stop-color="#828ab8"/>
+      <stop offset="100%" stop-color="#6b72a0"/>
+    </radialGradient>
+    <linearGradient id="mask" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2a2f40"/>
+      <stop offset="100%" stop-color="#1b1f2b"/>
+    </linearGradient>
+    <radialGradient id="muzzle" cx="50%" cy="40%" r="60%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e4ecf3"/>
+    </radialGradient>
+    <radialGradient id="blush" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f48fa4" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#f48fa4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#141b2d"/>
+  <!-- tailored suit & shirt -->
+  <ellipse cx="256" cy="462" rx="148" ry="92" fill="#232a42"/>
+  <path d="M210 385 l46 68 l46 -68 z" fill="#ffffff"/>
+  <!-- bow tie & cyan gem -->
+  <path d="M214 392 l42 18 l-42 18 z" fill="#151929"/>
+  <path d="M298 392 l-42 18 l42 18 z" fill="#151929"/>
+  <circle cx="256" cy="410" r="11" fill="#46ead8"/>
+  <!-- ears -->
+  <circle cx="145" cy="170" r="52" fill="#7c84b2"/>
+  <circle cx="367" cy="170" r="52" fill="#7c84b2"/>
+  <circle cx="145" cy="173" r="29" fill="#f0cdd6"/>
+  <circle cx="367" cy="173" r="29" fill="#f0cdd6"/>
+  <!-- head -->
+  <ellipse cx="256" cy="264" rx="148" ry="120" fill="url(#fur)"/>
+  <path d="M256 148 q-15 36 0 74 q15 -38 0 -74z" fill="#59608c" opacity="0.85"/>
+  <path d="M164 198 q28 -12 56 -2" stroke="#eef2fa" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <path d="M292 196 q28 -10 56 2" stroke="#eef2fa" stroke-width="8" stroke-linecap="round" fill="none"/>
+  <!-- bandit mask -->
+  <path d="M116 246 c0 -40 52 -60 96 -50 c18 4 30 14 44 14 c14 0 26 -10 44 -14 c44 -10 96 10 96 50 c0 44 -40 58 -80 52 c-24 -3 -42 -16 -60 -16 c-18 0 -36 13 -60 16 c-40 6 -80 -8 -80 -52z" fill="url(#mask)"/>
+  <!-- muzzle & blush -->
+  <ellipse cx="256" cy="314" rx="98" ry="68" fill="url(#muzzle)"/>
+  <circle cx="176" cy="304" r="28" fill="url(#blush)"/>
+  <circle cx="336" cy="304" r="28" fill="url(#blush)"/>
+  <!-- glossy eyes -->
+  <circle cx="194" cy="248" r="26" fill="#ffffff"/>
+  <circle cx="318" cy="248" r="26" fill="#ffffff"/>
+  <circle cx="197" cy="250" r="18" fill="#2c315c"/>
+  <circle cx="315" cy="250" r="18" fill="#2c315c"/>
+  <circle cx="197" cy="251" r="11" fill="#15182e"/>
+  <circle cx="315" cy="251" r="11" fill="#15182e"/>
+  <circle cx="190" cy="241" r="7.5" fill="#ffffff"/>
+  <circle cx="308" cy="241" r="7.5" fill="#ffffff"/>
+  <!-- round gold-rimmed glasses -->
+  <g fill="none" stroke="#eab308" stroke-width="8">
+    <circle cx="194" cy="248" r="38" fill="rgba(255,255,255,0.06)"/>
+    <circle cx="318" cy="248" r="38" fill="rgba(255,255,255,0.06)"/>
+    <path d="M232 246 q24 -12 48 0" stroke-linecap="round"/>
+  </g>
+  <!-- nose & smile -->
+  <ellipse cx="256" cy="294" rx="20" ry="14" fill="#1e222e"/>
+  <ellipse cx="250" cy="290" rx="6.5" ry="3.2" fill="#ffffff" opacity="0.65"/>
+  <path d="M256 308 v11" stroke="#2c2424" stroke-width="7" stroke-linecap="round"/>
+  <path d="M226 322 q15 15 30 0 q15 15 30 0" stroke="#2c2424" stroke-width="7.5" fill="none" stroke-linecap="round"/>
+</svg>
