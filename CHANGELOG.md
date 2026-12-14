@@ -2,6 +2,14 @@
 
 Every release, newest first. The full notes for each one are on its [GitHub release page](https://github.com/Spacegoose02/Nighttime-Ninja/releases).
 
+## [0.27.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.27.0) - 2026-12-14
+
+A fresh look for the raccoon, the app icon and every avatar, and new pantry icons.
+
+- **New look:** the raccoon mascot, the app icon (web, Windows and Android), Chef Gordy, Mixologist Rocco and all 12 kitchen role avatars are redrawn in one soft, matching style. Avatars people already picked carry over.
+- **New pantry icons:** Turkey, Duck, Maple syrup, Knife, Razor, Grill fuel and Potted plant.
+- **Updates:** Electron 45.6.2 for the Windows app, SimpleWebAuthn 14.2 for passkeys, and newer icons.
+
 ## [0.26.1](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.26.1) - 2026-12-10
 
 A feature guide with screenshots in the docs, and dependency updates.
