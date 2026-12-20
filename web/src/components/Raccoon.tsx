@@ -202,6 +202,14 @@ export function KitchenScene({ variant = 'chef' }: { variant?: string }) {
           <rect width="30" height="30" fill="var(--scene-wall)" />
           <path d="M30 0 V30 H0" fill="none" stroke="var(--scene-grout)" strokeWidth="2" />
         </pattern>
+        <radialGradient id={`body-${uid}`} cx="50%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="#9da5d2" />
+          <stop offset="65%" stopColor="#7e86b4" />
+          <stop offset="100%" stopColor="#656d9b" />
+        </radialGradient>
+        <clipPath id={`tail-clip-${uid}`}>
+          <path d="M84 188 c-24 2 -46 -12 -52 -36 c-5 -20 4 -42 18 -46 c13 -4 24 8 22 26 c-1 14 6 28 20 34 z" />
+        </clipPath>
       </defs>
       <rect width="360" height="220" fill={`url(#tiles-${uid})`} />
       {/* window with crescent moon & stars */}
@@ -228,23 +236,34 @@ export function KitchenScene({ variant = 'chef' }: { variant?: string }) {
         <path d="M232 116 q-8 -12 0 -24 q8 -12 0 -24" />
         <path d="M252 118 q-8 -12 0 -24 q8 -12 0 -24" />
       </g>
-      {/* striped tail */}
-      <g transform="translate(38 152) rotate(-35)">
-        <ellipse cx="0" cy="0" rx="14" ry="40" fill="#828ab8" />
-        <rect x="-14" y="-28" width="28" height="9" fill="#252a38" />
-        <rect x="-14" y="-8" width="28" height="9" fill="#252a38" />
-        <rect x="-13" y="12" width="26" height="9" fill="#252a38" />
+      {/* fluffy curved striped raccoon tail */}
+      <g clipPath={`url(#tail-clip-${uid})`}>
+        <path d="M84 188 c-24 2 -46 -12 -52 -36 c-5 -20 4 -42 18 -46 c13 -4 24 8 22 26 c-1 14 6 28 20 34 z" fill="#828ab8" />
+        <path d="M22 100 h58 v24 h-58 z" fill="#252a38" />
+        <path d="M22 132 l56 -10 v10 l-56 10 z" fill="#252a38" />
+        <path d="M26 154 l54 -10 v10 l-54 10 z" fill="#252a38" />
+        <path d="M36 174 l50 -8 v10 l-50 8 z" fill="#252a38" />
       </g>
-      {/* raccoon body with apron */}
-      <ellipse cx="110" cy="170" rx="50" ry="46" fill="#828ab8" />
-      <ellipse cx="110" cy="168" rx="30" ry="28" fill="#eef4f8" />
-      <path d="M78 140 h64 v60 q-32 14 -64 0z" fill="var(--primary)" />
-      <rect x="96" y="158" width="28" height="18" rx="4" fill="rgba(255,255,255,.35)" />
-      {/* arm holding a spatula toward the pan */}
-      <path d="M146 150 q30 -10 46 -22" stroke="#828ab8" strokeWidth="16" strokeLinecap="round" fill="none" />
-      <rect x="186" y="104" width="6" height="34" rx="3" fill="#7a4e2d" transform="rotate(35 189 121)" />
-      <rect x="196" y="112" width="18" height="12" rx="2" fill="#cbd5e1" transform="rotate(35 205 118)" />
-      <g transform="translate(50 20) scale(1)">
+      {/* tapered raccoon feet */}
+      <ellipse cx="94" cy="202" rx="12" ry="7" fill="#252a38" />
+      <ellipse cx="126" cy="202" rx="12" ry="7" fill="#252a38" />
+      {/* pear-shaped raccoon torso (narrow shoulders, soft hips) */}
+      <path d="M86 116 c-9 18 -14 42 -11 64 c3 16 14 23 35 23 c21 0 32 -7 35 -23 c3 -22 -2 -46 -11 -64 z" fill={`url(#body-${uid})`} />
+      <ellipse cx="110" cy="144" rx="20" ry="22" fill="#eef4f8" />
+      {/* left arm & paw */}
+      <path d="M85 128 q-14 18 -9 34" stroke="#7c84b2" strokeWidth="12" strokeLinecap="round" fill="none" />
+      <circle cx="76" cy="163" r="7" fill="#252a38" />
+      {/* fitted chef apron with straps & pocket */}
+      <path d="M90 120 q20 8 40 0" stroke="var(--primary)" strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="M89 132 h42 l6 54 q-27 10 -54 0 z" fill="var(--primary)" />
+      <path d="M77 156 q10 4 14 0 M129 156 q10 4 14 0" stroke="var(--primary)" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+      <rect x="97" y="154" width="26" height="16" rx="4" fill="rgba(255,255,255,.35)" />
+      {/* right arm & paw holding spatula toward pan */}
+      <path d="M134 128 q24 14 48 -4" stroke="#7c84b2" strokeWidth="12" strokeLinecap="round" fill="none" />
+      <rect x="184" y="102" width="6" height="32" rx="3" fill="#7a4e2d" transform="rotate(35 187 118)" />
+      <rect x="193" y="109" width="18" height="12" rx="2.5" fill="#cbd5e1" transform="rotate(35 202 115)" />
+      <circle cx="182" cy="124" r="7.5" fill="#252a38" />
+      <g transform="translate(50 18) scale(1)">
         <Head variant={v} uid={uid} />
       </g>
     </svg>
