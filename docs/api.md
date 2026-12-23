@@ -7,7 +7,7 @@ nav_order: 8.5
 
 # API reference
 
-Every route the server has (189 of them, as of version 0.27.0), with the fields each one takes. Field names in **bold** are required.
+Every route the server has (189 of them, as of version 0.28.0), with the fields each one takes. Field names in **bold** are required.
 
 - **On your own server**, open `/api/docs` (for example `http://YOUR_SERVER:8080/api/docs`) for a searchable version of this page that always matches the version you run.
 - **Returns** links to the shape of the answer, for the main routes. The shapes are listed at the end.
