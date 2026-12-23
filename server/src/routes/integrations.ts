@@ -91,7 +91,7 @@ export function integrationRoutes(app: FastifyInstance, db: DatabaseSync): void 
       const p = parseIngredient(line);
       return addShoppingItem(db, ctx.homeId, { name: p.name || line, quantity: p.quantity, unit: p.unit, note: p.note, listId: target.id }, ctx.user?.id ?? null);
     });
-    listAdded(db, ctx.homeId, ctx.user?.id ?? null, added);
+    listAdded(db, ctx.homeId, ctx.user?.id ?? null, added, req.tokenName);
     const what = sayList(parsed.items);
     const where = found && found.id !== main ? `the ${found.name} list` : 'the list';
     const speech = asked && !found

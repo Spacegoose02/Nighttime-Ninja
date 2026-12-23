@@ -67,7 +67,7 @@ export const config = {
     : null,
   // Mixologist chat and drink ideas. The key stays on the server; the browser never sees it.
   anthropic: process.env.ANTHROPIC_API_KEY
-    ? { apiKey: process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || 'claude-opus-5-5' }
+    ? { apiKey: process.env.ANTHROPIC_API_KEY, model: process.env.ANTHROPIC_MODEL || 'claude-opus-5-6' }
     : null,
   // Your own AI server (Ollama, LM Studio, llama.cpp, vLLM…) with an OpenAI-compatible API. When set, it's used instead of Claude.
   localAi: process.env.AI_BASE_URL

@@ -124,20 +124,24 @@ export async function sendDue(db: DatabaseSync, now = new Date()): Promise<numbe
  */
 export const listNews = { settleMs: 2 * 60_000, maxWaitMs: 10 * 60_000 };
 
-interface ListBatch { db: DatabaseSync; homeId: string; byUserId: string; listId: string; ids: string[]; first: number; timer?: ReturnType<typeof setTimeout> }
+interface ListBatch { db: DatabaseSync; homeId: string; byUserId: string | null; byName: string | null; listId: string; ids: string[]; first: number; timer?: ReturnType<typeof setTimeout> }
 const listBatches = new Map<string, ListBatch>();
 
 /**
  * Tells the rest of the home what someone just put on the shopping list (never the person who did it).
  * Pass the lines addShoppingItem returned; they're grouped by who added them and which list they're on.
+ * Adds made with a home API token (an AI assistant, Home Assistant) have no person, so pass the token's name
+ * as byName instead, and everyone in the home hears about them.
  */
-export function listAdded(db: DatabaseSync, homeId: string, byUserId: string | null, items: readonly { id?: unknown; listId?: unknown }[]): void {
-  if (!byUserId) return;
+export function listAdded(
+  db: DatabaseSync, homeId: string, byUserId: string | null, items: readonly { id?: unknown; listId?: unknown }[], byName: string | null = null,
+): void {
+  if (!byUserId && !byName) return;
   for (const item of items) {
     if (typeof item.id !== 'string' || typeof item.listId !== 'string') continue;
-    const key = `${homeId}\n${byUserId}\n${item.listId}`;
+    const key = `${homeId}\n${byUserId ?? `token:${byName}`}\n${item.listId}`;
     let b = listBatches.get(key);
-    if (!b) { b = { db, homeId, byUserId, listId: item.listId, ids: [], first: Date.now() }; listBatches.set(key, b); }
+    if (!b) { b = { db, homeId, byUserId, byName: byUserId ? null : byName, listId: item.listId, ids: [], first: Date.now() }; listBatches.set(key, b); }
     if (!b.ids.includes(item.id)) b.ids.push(item.id);
     clearTimeout(b.timer);
     const wait = Math.max(0, Math.min(listNews.settleMs, b.first + listNews.maxWaitMs - Date.now()));
@@ -156,7 +160,7 @@ async function sendListBatch(key: string): Promise<void> {
   if (!b) return;
   listBatches.delete(key);
   clearTimeout(b.timer);
-  const { db, homeId, byUserId, listId } = b;
+  const { db, homeId, byUserId, byName, listId } = b;
   // Only what's still to buy: a typo deleted or a line already ticked off in the meantime isn't news.
   const rows = db.prepare(`SELECT id, name FROM shopping_items WHERE home_id = ? AND checked = 0 AND id IN (${b.ids.map(() => '?').join(', ')})`)
     .all(homeId, ...b.ids) as Row[];
@@ -167,11 +171,11 @@ async function sendListBatch(key: string): Promise<void> {
     if (name && !names.some((n) => n.toLowerCase() === name.toLowerCase())) names.push(name);
   }
   if (!names.length) return;
-  const by = db.prepare('SELECT name FROM users WHERE id = ?').get(byUserId) as Row | undefined;
+  const by = byUserId ? db.prepare('SELECT name FROM users WHERE id = ?').get(byUserId) as Row | undefined : { name: byName };
   const lists = Number((db.prepare('SELECT COUNT(*) AS n FROM shopping_lists WHERE home_id = ?').get(homeId) as Row).n);
   const listName = lists > 1 ? (db.prepare('SELECT name FROM shopping_lists WHERE id = ?').get(listId) as Row | undefined)?.name as string | undefined : undefined;
   const others = db.prepare(`SELECT DISTINCT m.user_id FROM home_members m JOIN push_subscriptions p ON p.user_id = m.user_id
-    WHERE m.home_id = ? AND m.user_id != ?`).all(homeId, byUserId) as Row[];
+    WHERE m.home_id = ? AND m.user_id IS NOT ?`).all(homeId, byUserId) as Row[];
   for (const o of others) {
     const userId = o.user_id as string;
     if (!reminderPrefs(db, userId).list) continue;

@@ -489,8 +489,8 @@ test('admins pick the Mixologist model', async () => {
     assert.equal((await call(guest, 'GET', '/api/admin/mixologist')).status, 403);
     assert.equal((await call(admin, 'GET', '/api/admin/mixologist')).body.model, 'claude-opus-5-5');
     assert.equal((await call(admin, 'PATCH', '/api/admin/mixologist', { model: 'gpt-4' })).status, 400);
-    assert.equal((await call(admin, 'PATCH', '/api/admin/mixologist', { model: 'claude-sonnet-5-5' })).body.model, 'claude-sonnet-5-5');
-    assert.equal((await call(admin, 'GET', '/api/mixologist/status')).body.model, 'claude-sonnet-5-5');
+    assert.equal((await call(admin, 'PATCH', '/api/admin/mixologist', { model: 'claude-sonnet-5-6' })).body.model, 'claude-sonnet-5-6');
+    assert.equal((await call(admin, 'GET', '/api/mixologist/status')).body.model, 'claude-sonnet-5-6');
     assert.equal((await call(admin, 'PATCH', '/api/admin/mixologist', { model: 'claude-opus-5-5' })).body.model, 'claude-opus-5-5');
 
     // Web search is on until an admin turns it off, and only admins can.
@@ -537,7 +537,9 @@ test('mixologist retries without the refusal fallback, and reports Claude errors
     assert.deepEqual(sent, ['default', null]);
 
     mode = 'broken';
+    sent.length = 0;
     const res = await app.inject({ method: 'POST', url: `/api/homes/${home.id}/mixologist/ideas`, payload: { style: 'Tropical' }, headers: a });
+    assert.equal(sent.length, 1, 'a bad request that has nothing to do with the fallback is not sent twice');
     assert.equal(res.headers['x-nn-deferred'], '1');
     const err = JSON.parse(res.body);
     assert.equal(err.status, 502);
@@ -1088,4 +1090,34 @@ test('a deleted recipe can be put back exactly as it was', async () => {
   const meals = (await call(alice, 'GET', `${base}/mealplan?start=${today}&days=1`)).body as { recipeId: string | null }[];
   assert.equal(meals[0]?.recipeId, r.id, 'the meal plan points at it again');
   assert.equal((await call(alice, 'POST', `${base}/recipes/restore`, { undo: del.body.undo })).status, 410, 'only once');
+});
+
+test('amounts that cannot be added together stay on their own line', async () => {
+  const { call, login } = await setup();
+  const a = await login('Shopper');
+  const { body: home } = await call(a, 'POST', '/api/homes', { name: 'Den' });
+  const b = `/api/homes/${home.id}`;
+  await call(a, 'POST', `${b}/shopping`, { text: '2 lb chicken' });
+  await call(a, 'POST', `${b}/shopping`, { text: '1 pack chicken' });
+  await call(a, 'POST', `${b}/shopping`, { text: '8 oz chicken' });
+  await call(a, 'POST', `${b}/shopping`, { text: '1 pack chicken' });
+  const list = (await call(a, 'GET', `${b}/shopping`)).body as { name: string; quantity: number; unit: string }[];
+  const chicken = list.filter((i) => i.name === 'chicken').map((i) => `${i.quantity} ${i.unit}`).sort();
+  assert.deepEqual(chicken, ['2 package', '2.5 lb']);
+});
+
+test('cooking says which pantry amounts it could not work out', async () => {
+  const { call, login } = await setup();
+  const a = await login('Cook');
+  const { body: home } = await call(a, 'POST', '/api/homes', { name: 'Den' });
+  const b = `/api/homes/${home.id}`;
+  await call(a, 'POST', `${b}/items`, { name: 'Tortillas', quantity: 2, unit: 'bag' });
+  await call(a, 'POST', `${b}/items`, { name: 'Eggs', quantity: 12 });
+  const { body: r } = await call(a, 'POST', `${b}/recipes`, {
+    title: 'Breakfast tacos', instructions: ['Cook.'],
+    ingredients: [{ name: 'tortillas', quantity: 2, unit: 'cup', note: null, optional: false }, { name: 'eggs', quantity: 3, unit: null, note: null, optional: false }],
+  });
+  const cooked = (await call(a, 'POST', `${b}/recipes/${r.id}/cook`, {})).body;
+  assert.deepEqual(cooked.unmeasured, ['tortillas']);
+  assert.deepEqual(cooked.used.map((u: { name: string }) => u.name), ['Eggs']);
 });

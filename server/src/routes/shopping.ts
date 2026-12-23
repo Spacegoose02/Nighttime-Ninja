@@ -54,7 +54,6 @@ export function listFor(db: DatabaseSync, homeId: string, listId: unknown): stri
   return (findList(db, homeId, listId)?.id as string | undefined) ?? mainList(db, homeId);
 }
 
-/** The list's name for a notification, or null for Main when it's the only list (so it just says "the list"). */
 /** A price in dollars and cents, or null for blank, negative or silly amounts. */
 const money = (v: unknown) => { const n = num(v); return n != null && n >= 0 && n < 100000 ? Math.round(n * 100) / 100 : null; };
 
@@ -91,15 +90,20 @@ export function addShoppingItem(
   if (!name) throw new HttpError(400, 'Name is required');
   const listId = listFor(db, homeId, input.listId);
   // Only merges within the same list: milk on Long term and milk on Quick trip are two separate lines.
-  const existing = db.prepare('SELECT * FROM shopping_items WHERE list_id = ? AND checked = 0 AND name = ? COLLATE NOCASE').get(listId, name) as Row | undefined;
+  // An amount that can't be added to the one already there ("1 pack" onto "2 lb") gets its own line, so it isn't lost.
+  const same = db.prepare('SELECT * FROM shopping_items WHERE list_id = ? AND checked = 0 AND name = ? COLLATE NOCASE ORDER BY created_at')
+    .all(listId, name) as Row[];
+  const q = input.quantity ?? null;
+  const existing = q == null
+    ? same[0]
+    : same.find((r) => r.quantity == null || convert(q, input.unit ?? null, r.unit as string | null) != null);
   if (existing) {
-    const q = input.quantity ?? null;
     if (q != null) {
       const base = existing.quantity as number | null;
-      const converted = base == null ? null : convert(q, input.unit ?? null, existing.unit as string | null);
       if (base == null) {
         db.prepare('UPDATE shopping_items SET quantity = ?, unit = ? WHERE id = ?').run(q, input.unit ?? null, existing.id as string);
-      } else if (converted != null) {
+      } else {
+        const converted = convert(q, input.unit ?? null, existing.unit as string | null) as number;
         db.prepare('UPDATE shopping_items SET quantity = ? WHERE id = ?').run(Math.round((base + converted) * 100) / 100, existing.id as string);
       }
     }
@@ -120,8 +124,11 @@ export function addShoppingItem(
  */
 function moveItem(db: DatabaseSync, homeId: string, item: Row, toListId: string): string {
   if (!item.checked) {
-    const same = db.prepare('SELECT id FROM shopping_items WHERE list_id = ? AND checked = 0 AND name = ? COLLATE NOCASE AND id != ?')
-      .get(toListId, item.name as string, item.id as string) as Row | undefined;
+    const q = item.quantity as number | null;
+    const same = (db.prepare('SELECT id, quantity, unit FROM shopping_items WHERE list_id = ? AND checked = 0 AND name = ? COLLATE NOCASE AND id != ?')
+      .all(toListId, item.name as string, item.id as string) as Row[])
+      .find((r) => q == null || r.quantity == null || convert(q, item.unit as string | null, r.unit as string | null) != null);
+    // Amounts that can't be added together ("1 pack" and "2 lb") stay two lines, so the move just changes the list.
     if (same) {
       const merged = addShoppingItem(db, homeId, {
         name: item.name as string, quantity: item.quantity as number | null, unit: item.unit as string | null, listId: toListId,
@@ -204,7 +211,6 @@ export function shoppingRoutes(app: FastifyInstance, db: DatabaseSync): void {
     return rows.map(shape);
   });
 
-  // Accepts either structured fields or a quick-add line like "2 lb chicken thighs".
   // Accepts either structured fields or a quick-add line like "2 lb chicken thighs". listId picks the list (Main if left out).
   app.post('/api/homes/:homeId/shopping', { schema: body({ ...LINE, text, listId: text }) }, async (req) => {
     const ctx = homeCtx(db, req);
@@ -212,7 +218,7 @@ export function shoppingRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const listId = listFor(db, ctx.homeId, b.listId);
     const lines = typeof b.text === 'string' ? b.text.split(/\r?\n|,(?![^(]*\))/).map((s) => s.trim()).filter(Boolean) : [];
     const tell = (added: Row[]) => {
-      listAdded(db, ctx.homeId, ctx.user?.id ?? null, added);
+      listAdded(db, ctx.homeId, ctx.user?.id ?? null, added, req.tokenName);
       return added;
     };
     if (lines.length) {

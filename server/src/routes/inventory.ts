@@ -244,7 +244,7 @@ export function inventoryRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const added = addShoppingItem(db, ctx.homeId, {
       name: item.name as string, category: item.category as string, unit: item.unit as string | null, listId: str((req.body as Row | null)?.listId, 64),
     }, ctx.user?.id ?? null);
-    listAdded(db, ctx.homeId, ctx.user?.id ?? null, [added]);
+    listAdded(db, ctx.homeId, ctx.user?.id ?? null, [added], req.tokenName);
     return added;
   });
 
