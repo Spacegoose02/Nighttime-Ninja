@@ -38,6 +38,21 @@ const fields = (op) => {
     .join(', ');
 };
 
+const shapeLink = (name) => `[${name}](#${name.toLowerCase()})`;
+const returns = (op) => {
+  const s = op.responses?.['200']?.content?.['application/json']?.schema;
+  if (!s) return '';
+  const name = (r) => r?.$ref?.split('/').at(-1);
+  return s.items ? `list of ${shapeLink(name(s.items))}` : name(s) ? shapeLink(name(s)) : '';
+};
+const shapeType = (s) => {
+  if (s?.$ref) return shapeLink(s.$ref.split('/').at(-1));
+  const nullable = [].concat(s?.type ?? []).includes('null');
+  if (s?.items?.$ref) return `list of ${shapeType(s.items)}`;
+  const t = typeOf(s) || 'object';
+  return nullable ? `${t} or null` : t;
+};
+
 const byTag = new Map();
 for (const [p, ops] of Object.entries(spec.paths)) {
   for (const [method, op] of Object.entries(ops)) {
@@ -61,6 +76,7 @@ const md = [
   `Every route the server has (${Object.values(spec.paths).reduce((n, ops) => n + Object.keys(ops).length, 0)} of them, as of version ${spec.info.version}), with the fields each one takes. Field names in **bold** are required.`,
   '',
   '- **On your own server**, open `/api/docs` (for example `http://YOUR_SERVER:8080/api/docs`) for a searchable version of this page that always matches the version you run.',
+  '- **Returns** links to the shape of the answer, for the main routes. The shapes are listed at the end.',
   '- **For code generators, Postman or Insomnia**, import [openapi.json](openapi.json) (OpenAPI 3.1), or `/api/openapi.json` from your server.',
   '',
   spec.info.description,
@@ -71,10 +87,17 @@ const md = [
   '',
 ];
 for (const tag of tags) {
-  md.push(`## ${tag}`, '', '| Method | Path | What it does | Body fields |', '| --- | --- | --- | --- |');
+  md.push(`## ${tag}`, '', '| Method | Path | What it does | Body fields | Returns |', '| --- | --- | --- | --- | --- |');
   for (const { method, path: p, op } of byTag.get(tag)) {
-    md.push(`| ${method} | \`${cell(p)}\` | ${cell(op.summary)} | ${cell(fields(op))} |`);
+    md.push(`| ${method} | \`${cell(p)}\` | ${cell(op.summary)} | ${cell(fields(op))} | ${cell(returns(op))} |`);
   }
+  md.push('');
+}
+md.push('## Response shapes', '', 'What the main routes answer with. Every field is always there; empty ones are `null`. Times are UTC.', '');
+for (const [name, s] of Object.entries(spec.components.schemas)) {
+  if (!s.properties || name === 'Error') continue;
+  md.push(`### ${name}`, '', ...(s.description ? [s.description, ''] : []), '| Field | Type | Notes |', '| --- | --- | --- |');
+  for (const [field, f] of Object.entries(s.properties)) md.push(`| \`${field}\` | ${cell(shapeType(f))} | ${cell(f.description ?? '')} |`);
   md.push('');
 }
 const markdown = md.join('\n');

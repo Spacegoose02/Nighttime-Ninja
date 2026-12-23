@@ -10,6 +10,7 @@ nav_order: 8.5
 Every route the server has (189 of them, as of version 0.27.0), with the fields each one takes. Field names in **bold** are required.
 
 - **On your own server**, open `/api/docs` (for example `http://YOUR_SERVER:8080/api/docs`) for a searchable version of this page that always matches the version you run.
+- **Returns** links to the shape of the answer, for the main routes. The shapes are listed at the end.
 - **For code generators, Postman or Insomnia**, import [openapi.json](openapi.json) (OpenAPI 3.1), or `/api/openapi.json` from your server.
 
 The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and integrations such as Home Assistant, voice assistants, Den Duty and MCP.
@@ -52,309 +53,534 @@ The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and
 
 ## AI
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/homes/{homeId}/ai-chats` | Your own chats with Rocco or Gordy, newest first |  |
-| DELETE | `/api/homes/{homeId}/ai-chats/{id}` | Delete ai chat |  |
-| GET | `/api/homes/{homeId}/ai-chats/{id}` | Get ai chat |  |
-| PATCH | `/api/homes/{homeId}/ai-chats/{id}` | Update ai chat |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/homes/{homeId}/ai-chats` | Your own chats with Rocco or Gordy, newest first |  |  |
+| DELETE | `/api/homes/{homeId}/ai-chats/{id}` | Delete ai chat |  |  |
+| GET | `/api/homes/{homeId}/ai-chats/{id}` | Get ai chat |  |  |
+| PATCH | `/api/homes/{homeId}/ai-chats/{id}` | Update ai chat |  |  |
 
 ## Account
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/me` | Me |  |
-| PATCH | `/api/me` | Update me |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/me` | Me |  | [Me](#me) |
+| PATCH | `/api/me` | Update me |  |  |
 
 ## Calendar
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/calendar/{file}` | Subscribe to this URL from Google Calendar ("From URL") to see the meal plan there |  |
-| GET | `/api/gcal/callback` | Callback |  |
-| POST | `/api/homes/{homeId}/calendar-token` | Add calendar token |  |
-| DELETE | `/api/homes/{homeId}/gcal` | Stops syncing |  |
-| GET | `/api/homes/{homeId}/gcal` | List gcal |  |
-| GET | `/api/homes/{homeId}/gcal/connect` | Sends a home manager to Google to say yes |  |
-| POST | `/api/homes/{homeId}/gcal/sync` | Sync (gcal) |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/calendar/{file}` | Subscribe to this URL from Google Calendar ("From URL") to see the meal plan there |  |  |
+| GET | `/api/gcal/callback` | Callback |  |  |
+| POST | `/api/homes/{homeId}/calendar-token` | Add calendar token |  |  |
+| DELETE | `/api/homes/{homeId}/gcal` | Stops syncing |  |  |
+| GET | `/api/homes/{homeId}/gcal` | List gcal |  |  |
+| GET | `/api/homes/{homeId}/gcal/connect` | Sends a home manager to Google to say yes |  |  |
+| POST | `/api/homes/{homeId}/gcal/sync` | Sync (gcal) |  |  |
 
 ## Chef Gordy
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| POST | `/api/homes/{homeId}/chef/chat` | Chat (chef) |  |
-| POST | `/api/homes/{homeId}/chef/perfect` | "Help me perfect my recipe" |  |
-| POST | `/api/homes/{homeId}/chef/plan-week` | "Plan my week" | `start` string, `days` number, `slots` list of string, `notes` string |
-| POST | `/api/homes/{homeId}/chef/prep-session` | Prep session | **`start`** string, `days` number |
-| POST | `/api/homes/{homeId}/chef/save` | Saves a recipe Gordy came up with (from the perfect-my-recipe results) |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| POST | `/api/homes/{homeId}/chef/chat` | Chat (chef) |  |  |
+| POST | `/api/homes/{homeId}/chef/perfect` | "Help me perfect my recipe" |  |  |
+| POST | `/api/homes/{homeId}/chef/plan-week` | "Plan my week" | `start` string, `days` number, `slots` list of string, `notes` string |  |
+| POST | `/api/homes/{homeId}/chef/prep-session` | Prep session | **`start`** string, `days` number |  |
+| POST | `/api/homes/{homeId}/chef/save` | Saves a recipe Gordy came up with (from the perfect-my-recipe results) |  |  |
 
 ## Deals
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/deals/kroger/locations` | Locations |  |
-| GET | `/api/homes/{homeId}/deals` | List deals |  |
-| GET | `/api/homes/{homeId}/deals/my-list` | Checks every unchecked shopping-list item for a Kroger sale |  |
-| GET | `/api/stores` | Stores |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/deals/kroger/locations` | Locations |  |  |
+| GET | `/api/homes/{homeId}/deals` | List deals |  |  |
+| GET | `/api/homes/{homeId}/deals/my-list` | Checks every unchecked shopping-list item for a Kroger sale |  |  |
+| GET | `/api/stores` | Stores |  |  |
 
 ## Den Duty
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/homes/{homeId}/denduty` | List denduty |  |
-| PUT | `/api/homes/{homeId}/denduty` | Set denduty |  |
-| POST | `/api/homes/{homeId}/denduty/chores` | Chores (denduty) |  |
-| GET | `/api/homes/{homeId}/denduty/kids` | The kids in the linked Den Duty home, for the "Ask … to help" buttons |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/homes/{homeId}/denduty` | List denduty |  |  |
+| PUT | `/api/homes/{homeId}/denduty` | Set denduty |  |  |
+| POST | `/api/homes/{homeId}/denduty/chores` | Chores (denduty) |  |  |
+| GET | `/api/homes/{homeId}/denduty/kids` | The kids in the linked Den Duty home, for the "Ask … to help" buttons |  |  |
 
 ## Feed
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/homes/{homeId}/feeds` | List feeds |  |
-| POST | `/api/homes/{homeId}/feeds` | Add feed |  |
-| DELETE | `/api/homes/{homeId}/feeds/{id}` | Delete feed |  |
-| GET | `/api/homes/{homeId}/feeds/items` | Items |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/homes/{homeId}/feeds` | List feeds |  |  |
+| POST | `/api/homes/{homeId}/feeds` | Add feed |  |  |
+| DELETE | `/api/homes/{homeId}/feeds/{id}` | Delete feed |  |  |
+| GET | `/api/homes/{homeId}/feeds/items` | Items |  |  |
 
 ## Home Assistant
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/homes/{homeId}/ha/summary` | A compact snapshot for Home Assistant REST sensors and dashboards |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/homes/{homeId}/ha/summary` | A compact snapshot for Home Assistant REST sensors and dashboards |  | [HaSummary](#hasummary) |
 
 ## Homes
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| POST | `/api/homes` | Homes | `name` string |
-| DELETE | `/api/homes/{homeId}` | Delete home |  |
-| GET | `/api/homes/{homeId}` | Get home |  |
-| PATCH | `/api/homes/{homeId}` | Update home | `name` string, `zipCode` string, `stores` list of string, `krogerLocationId` string, `hiddenPages` list of string, `currency` string |
-| PUT | `/api/homes/{homeId}/equipment` | Kitchen tools | **`equipment`** list of string |
-| POST | `/api/homes/{homeId}/join-code` | Add join code |  |
-| PUT | `/api/homes/{homeId}/labels` | Home managers (and server admins) manage pantry places and category labels |  |
-| DELETE | `/api/homes/{homeId}/members/{userId}` | Delete member |  |
-| PATCH | `/api/homes/{homeId}/members/{userId}` | Update member | **`role`** `manager` / `member` |
-| PUT | `/api/homes/{homeId}/members/{userId}/diet` | Diets and allergies | `diets` list of string, `allergies` list of string |
-| POST | `/api/homes/{homeId}/sample-data` | Add sample data |  |
-| GET | `/api/homes/{homeId}/tokens` | API tokens for Home Assistant and other automations |  |
-| POST | `/api/homes/{homeId}/tokens` | Add token |  |
-| DELETE | `/api/homes/{homeId}/tokens/{tokenId}` | Delete token |  |
-| POST | `/api/homes/{homeId}/uploads` | Add upload |  |
-| POST | `/api/homes/join` | Join (homes) | `code` string |
-| GET | `/api/token/home` | Which home an API token belongs to, so another app can be linked with just the address and a token |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| POST | `/api/homes` | Homes | `name` string | [Id](#id) |
+| DELETE | `/api/homes/{homeId}` | Delete home |  |  |
+| GET | `/api/homes/{homeId}` | Get home |  | [Home](#home) |
+| PATCH | `/api/homes/{homeId}` | Update home | `name` string, `zipCode` string, `stores` list of string, `krogerLocationId` string, `hiddenPages` list of string, `currency` string |  |
+| PUT | `/api/homes/{homeId}/equipment` | Kitchen tools | **`equipment`** list of string |  |
+| POST | `/api/homes/{homeId}/join-code` | Add join code |  |  |
+| PUT | `/api/homes/{homeId}/labels` | Home managers (and server admins) manage pantry places and category labels |  |  |
+| DELETE | `/api/homes/{homeId}/members/{userId}` | Delete member |  |  |
+| PATCH | `/api/homes/{homeId}/members/{userId}` | Update member | **`role`** `manager` / `member` |  |
+| PUT | `/api/homes/{homeId}/members/{userId}/diet` | Diets and allergies | `diets` list of string, `allergies` list of string |  |
+| POST | `/api/homes/{homeId}/sample-data` | Add sample data |  |  |
+| GET | `/api/homes/{homeId}/tokens` | API tokens for Home Assistant and other automations |  |  |
+| POST | `/api/homes/{homeId}/tokens` | Add token |  |  |
+| DELETE | `/api/homes/{homeId}/tokens/{tokenId}` | Delete token |  |  |
+| POST | `/api/homes/{homeId}/uploads` | Add upload |  |  |
+| POST | `/api/homes/join` | Join (homes) | `code` string |  |
+| GET | `/api/token/home` | Which home an API token belongs to, so another app can be linked with just the address and a token |  |  |
 
 ## Import and export
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/homes/{homeId}/export` | Full backup of a home in a portable JSON file |  |
-| GET | `/api/homes/{homeId}/export/paprika` | Paprika |  |
-| POST | `/api/homes/{homeId}/import/archive` | The file comes as base64 in JSON, like the rest of the API, so imports work through any proxy that allows JSON |  |
-| POST | `/api/homes/{homeId}/import/kitchenowl/file` | Upload the JSON from KitchenOwl's household export |  |
-| POST | `/api/homes/{homeId}/import/kitchenowl/server` | Pull straight from a running KitchenOwl server |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/homes/{homeId}/export` | Full backup of a home in a portable JSON file |  |  |
+| GET | `/api/homes/{homeId}/export/paprika` | Paprika |  |  |
+| POST | `/api/homes/{homeId}/import/archive` | The file comes as base64 in JSON, like the rest of the API, so imports work through any proxy that allows JSON |  |  |
+| POST | `/api/homes/{homeId}/import/kitchenowl/file` | Upload the JSON from KitchenOwl's household export |  |  |
+| POST | `/api/homes/{homeId}/import/kitchenowl/server` | Pull straight from a running KitchenOwl server |  |  |
 
 ## Kroger
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| DELETE | `/api/homes/{homeId}/kroger` | Forgets the Kroger sign-in |  |
-| GET | `/api/homes/{homeId}/kroger` | List kroger |  |
-| POST | `/api/homes/{homeId}/kroger/cart` | Puts the checked products in the Kroger cart | `modality` `PICKUP` / `DELIVERY`, **`items`** list of object |
-| GET | `/api/homes/{homeId}/kroger/connect` | Sends a home manager to Kroger to sign in and say yes |  |
-| POST | `/api/homes/{homeId}/kroger/match` | Matches each item still to buy on a list to a product at the home's Kroger store, for people to check first | `listId` string |
-| GET | `/api/kroger/callback` | Callback |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| DELETE | `/api/homes/{homeId}/kroger` | Forgets the Kroger sign-in |  |  |
+| GET | `/api/homes/{homeId}/kroger` | List kroger |  |  |
+| POST | `/api/homes/{homeId}/kroger/cart` | Puts the checked products in the Kroger cart | `modality` `PICKUP` / `DELIVERY`, **`items`** list of object |  |
+| GET | `/api/homes/{homeId}/kroger/connect` | Sends a home manager to Kroger to sign in and say yes |  |  |
+| POST | `/api/homes/{homeId}/kroger/match` | Matches each item still to buy on a list to a product at the home's Kroger store, for people to check first | `listId` string |  |
+| GET | `/api/kroger/callback` | Callback |  |  |
 
 ## Live updates
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/homes/{homeId}/events` | List events |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/homes/{homeId}/events` | List events |  |  |
 
 ## MCP
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| DELETE | `/api/mcp` | Delete mcp |  |
-| GET | `/api/mcp` | No server-to-client stream |  |
-| POST | `/api/mcp` | Mcp |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| DELETE | `/api/mcp` | Delete mcp |  |  |
+| GET | `/api/mcp` | No server-to-client stream |  |  |
+| POST | `/api/mcp` | Mcp |  |  |
 
 ## Meal plan
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/homes/{homeId}/mealplan` | List mealplan |  |
-| POST | `/api/homes/{homeId}/mealplan` | Add mealplan | `date` date, `slot` string, `recipeId` string, `title` string, `note` string, `cookId` string, `repeatWeeks` number |
-| DELETE | `/api/homes/{homeId}/mealplan/{id}` | Delete mealplan |  |
-| PATCH | `/api/homes/{homeId}/mealplan/{id}` | Update mealplan | `date` date, `slot` string, `note` string, `cooked` boolean, `cookId` string |
-| POST | `/api/homes/{homeId}/mealplan/copy` | Copies one week's meals onto another, e.g. last week's plan onto this week | **`from`** date, **`to`** date, `days` number |
-| POST | `/api/homes/{homeId}/mealplan/to-shopping` | Puts every ingredient for the planned meals on the shopping list, minus what's already in stock | `start` date, `days` number, `listId` string |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/homes/{homeId}/mealplan` | List mealplan |  | list of [Meal](#meal) |
+| POST | `/api/homes/{homeId}/mealplan` | Add mealplan | `date` date, `slot` string, `recipeId` string, `title` string, `note` string, `cookId` string, `repeatWeeks` number | [Meal](#meal) |
+| DELETE | `/api/homes/{homeId}/mealplan/{id}` | Delete mealplan |  |  |
+| PATCH | `/api/homes/{homeId}/mealplan/{id}` | Update mealplan | `date` date, `slot` string, `note` string, `cooked` boolean, `cookId` string |  |
+| POST | `/api/homes/{homeId}/mealplan/copy` | Copies one week's meals onto another, e.g. last week's plan onto this week | **`from`** date, **`to`** date, `days` number |  |
+| POST | `/api/homes/{homeId}/mealplan/to-shopping` | Puts every ingredient for the planned meals on the shopping list, minus what's already in stock | `start` date, `days` number, `listId` string |  |
 
 ## Mixologist
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| POST | `/api/homes/{homeId}/mixologist/chat` | Chat (mixologist) |  |
-| POST | `/api/homes/{homeId}/mixologist/ideas` | Idea Zone |  |
-| POST | `/api/homes/{homeId}/mixologist/save` | Save (mixologist) |  |
-| GET | `/api/mixologist/status` | Status |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| POST | `/api/homes/{homeId}/mixologist/chat` | Chat (mixologist) |  |  |
+| POST | `/api/homes/{homeId}/mixologist/ideas` | Idea Zone |  |  |
+| POST | `/api/homes/{homeId}/mixologist/save` | Save (mixologist) |  |  |
+| GET | `/api/mixologist/status` | Status |  |  |
 
 ## Notifications
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/push` | Push |  |
-| PUT | `/api/push/prefs` | Set prefs | `expiring` boolean, `plan` boolean, `list` boolean |
-| POST | `/api/push/subscribe` | Subscribe (push) | **`endpoint`** string, **`p256dh`** string, **`auth`** string |
-| POST | `/api/push/test` | Test (push) |  |
-| POST | `/api/push/unsubscribe` | Unsubscribe (push) | **`endpoint`** string |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/push` | Push |  |  |
+| PUT | `/api/push/prefs` | Set prefs | `expiring` boolean, `plan` boolean, `list` boolean |  |
+| POST | `/api/push/subscribe` | Subscribe (push) | **`endpoint`** string, **`p256dh`** string, **`auth`** string |  |
+| POST | `/api/push/test` | Test (push) |  |  |
+| POST | `/api/push/unsubscribe` | Unsubscribe (push) | **`endpoint`** string |  |
 
 ## Pantry
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/homes/{homeId}/barcode/{code}` | A scanned barcode |  |
-| GET | `/api/homes/{homeId}/history` | List history |  |
-| POST | `/api/homes/{homeId}/history/undo` | Puts back the pantry changes behind these history rows (e.g. everything one "I cooked this" took out) | **`ids`** list of number |
-| GET | `/api/homes/{homeId}/item-suggestions` | Everything the home has or has had, for the type-ahead when adding a pantry item or a shopping list line |  |
-| GET | `/api/homes/{homeId}/items` | List items |  |
-| POST | `/api/homes/{homeId}/items` | Add item | `name` string, `category` string, `location` string, `icon` string, `photo` string, `quantity` number, `unit` string, `lowThreshold` number, `barcode` string, `expiresOn` string, `frozenOn` string, `sizeQuantity` number, `sizeUnit` string |
-| DELETE | `/api/homes/{homeId}/items/{itemId}` | Delete item |  |
-| PATCH | `/api/homes/{homeId}/items/{itemId}` | Update item | `name` string, `category` string, `location` string, `icon` string, `photo` string, `quantity` number, `unit` string, `lowThreshold` number, `barcode` string, `expiresOn` string, `frozenOn` string, `sizeQuantity` number, `sizeUnit` string, `markedLow` boolean |
-| POST | `/api/homes/{homeId}/items/{itemId}/adjust` | Adjust (item) | **`delta`** number, `reason` string |
-| POST | `/api/homes/{homeId}/items/{itemId}/to-shopping` | To shopping (item) |  |
-| POST | `/api/homes/{homeId}/pantry/photo/apply` | Stock-take, step 2 | **`items`** list of object |
-| POST | `/api/homes/{homeId}/pantry/photo/read` | Stock-take from photos | **`images`** list of string |
-| GET | `/api/homes/{homeId}/waste` | Food that was thrown out (pantry changes with the reason "wasted"), by item, with what it likely cost |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/homes/{homeId}/barcode/{code}` | A scanned barcode |  |  |
+| GET | `/api/homes/{homeId}/history` | List history |  | list of [HistoryEntry](#historyentry) |
+| POST | `/api/homes/{homeId}/history/undo` | Puts back the pantry changes behind these history rows (e.g. everything one "I cooked this" took out) | **`ids`** list of number |  |
+| GET | `/api/homes/{homeId}/item-suggestions` | Everything the home has or has had, for the type-ahead when adding a pantry item or a shopping list line |  |  |
+| GET | `/api/homes/{homeId}/items` | List items |  | list of [Item](#item) |
+| POST | `/api/homes/{homeId}/items` | Add item | `name` string, `category` string, `location` string, `icon` string, `photo` string, `quantity` number, `unit` string, `lowThreshold` number, `barcode` string, `expiresOn` string, `frozenOn` string, `sizeQuantity` number, `sizeUnit` string | [Item](#item) |
+| DELETE | `/api/homes/{homeId}/items/{itemId}` | Delete item |  |  |
+| PATCH | `/api/homes/{homeId}/items/{itemId}` | Update item | `name` string, `category` string, `location` string, `icon` string, `photo` string, `quantity` number, `unit` string, `lowThreshold` number, `barcode` string, `expiresOn` string, `frozenOn` string, `sizeQuantity` number, `sizeUnit` string, `markedLow` boolean |  |
+| POST | `/api/homes/{homeId}/items/{itemId}/adjust` | Adjust (item) | **`delta`** number, `reason` string |  |
+| POST | `/api/homes/{homeId}/items/{itemId}/to-shopping` | To shopping (item) |  |  |
+| POST | `/api/homes/{homeId}/pantry/photo/apply` | Stock-take, step 2 | **`items`** list of object |  |
+| POST | `/api/homes/{homeId}/pantry/photo/read` | Stock-take from photos | **`images`** list of string |  |
+| GET | `/api/homes/{homeId}/waste` | Food that was thrown out (pantry changes with the reason "wasted"), by item, with what it likely cost |  |  |
 
 ## Recipes
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| PUT | `/api/homes/{homeId}/ingredient-links` | Pin an ingredient name to a pantry item for every recipe in this home, or pass itemId null to go back to automatic |  |
-| GET | `/api/homes/{homeId}/recipes` | List recipes |  |
-| POST | `/api/homes/{homeId}/recipes` | Add recipe |  |
-| DELETE | `/api/homes/{homeId}/recipes/{id}` | Delete recipe |  |
-| GET | `/api/homes/{homeId}/recipes/{id}` | Get recipe |  |
-| PUT | `/api/homes/{homeId}/recipes/{id}` | Replace recipe |  |
-| POST | `/api/homes/{homeId}/recipes/{id}/cook` | Cook (recipe) |  |
-| POST | `/api/homes/{homeId}/recipes/{id}/leftovers` | Puts what's left after a meal in the fridge as its own item, good for 4 days, so it shows up in "use it up" |  |
-| PATCH | `/api/homes/{homeId}/recipes/{id}/meta` | The household's own take on a recipe | `favorite` boolean, `rating` number, `notes` string, `collections` list of string, `image` string |
-| POST | `/api/homes/{homeId}/recipes/{id}/nutrition` | Nutrition per serving |  |
-| POST | `/api/homes/{homeId}/recipes/{id}/share` | Share (recipe) |  |
-| POST | `/api/homes/{homeId}/recipes/{id}/swap` | Ingredient swaps beyond the built-in table | **`ingredient`** string |
-| POST | `/api/homes/{homeId}/recipes/{id}/to-shopping` | To shopping (recipe) |  |
-| POST | `/api/homes/{homeId}/recipes/{id}/variation` | "Make it my way" |  |
-| POST | `/api/homes/{homeId}/recipes/copy/{slug}` | Copy recipe |  |
-| POST | `/api/homes/{homeId}/recipes/from-photo` | "Snap a recipe" | **`images`** list of string |
-| POST | `/api/homes/{homeId}/recipes/from-video` | A recipe from a cooking video | **`url`** string |
-| POST | `/api/homes/{homeId}/recipes/import` | Parse without saving (preview), or save when save=true |  |
-| POST | `/api/homes/{homeId}/recipes/restore` | Undo for a delete | **`undo`** string |
-| GET | `/api/public/recipes` | Public, no sign-in needed |  |
-| GET | `/api/public/recipes/{slug}` | Get recipe |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| PUT | `/api/homes/{homeId}/ingredient-links` | Pin an ingredient name to a pantry item for every recipe in this home, or pass itemId null to go back to automatic |  |  |
+| GET | `/api/homes/{homeId}/recipes` | List recipes |  | list of [RecipeCard](#recipecard) |
+| POST | `/api/homes/{homeId}/recipes` | Add recipe |  | [Id](#id) |
+| DELETE | `/api/homes/{homeId}/recipes/{id}` | Delete recipe |  |  |
+| GET | `/api/homes/{homeId}/recipes/{id}` | Get recipe |  | [Recipe](#recipe) |
+| PUT | `/api/homes/{homeId}/recipes/{id}` | Replace recipe |  |  |
+| POST | `/api/homes/{homeId}/recipes/{id}/cook` | Cook (recipe) |  | [CookResult](#cookresult) |
+| POST | `/api/homes/{homeId}/recipes/{id}/leftovers` | Puts what's left after a meal in the fridge as its own item, good for 4 days, so it shows up in "use it up" |  |  |
+| PATCH | `/api/homes/{homeId}/recipes/{id}/meta` | The household's own take on a recipe | `favorite` boolean, `rating` number, `notes` string, `collections` list of string, `image` string |  |
+| POST | `/api/homes/{homeId}/recipes/{id}/nutrition` | Nutrition per serving |  |  |
+| POST | `/api/homes/{homeId}/recipes/{id}/share` | Share (recipe) |  |  |
+| POST | `/api/homes/{homeId}/recipes/{id}/swap` | Ingredient swaps beyond the built-in table | **`ingredient`** string |  |
+| POST | `/api/homes/{homeId}/recipes/{id}/to-shopping` | To shopping (recipe) |  |  |
+| POST | `/api/homes/{homeId}/recipes/{id}/variation` | "Make it my way" |  |  |
+| POST | `/api/homes/{homeId}/recipes/copy/{slug}` | Copy recipe |  |  |
+| POST | `/api/homes/{homeId}/recipes/from-photo` | "Snap a recipe" | **`images`** list of string |  |
+| POST | `/api/homes/{homeId}/recipes/from-video` | A recipe from a cooking video | **`url`** string |  |
+| POST | `/api/homes/{homeId}/recipes/import` | Parse without saving (preview), or save when save=true |  |  |
+| POST | `/api/homes/{homeId}/recipes/restore` | Undo for a delete | **`undo`** string |  |
+| GET | `/api/public/recipes` | Public, no sign-in needed |  |  |
+| GET | `/api/public/recipes/{slug}` | Get recipe |  |  |
 
 ## Reference
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/docs` | Docs |  |
-| GET | `/api/openapi.json` | Openapi |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/docs` | Docs |  |  |
+| GET | `/api/openapi.json` | Openapi |  |  |
 
 ## Server
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/health` | Health |  |
-| GET | `/api/version` | Public so the Android and desktop launchers can ask too |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/health` | Health |  |  |
+| GET | `/api/version` | Public so the Android and desktop launchers can ask too |  |  |
 
 ## Server admin
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/admin/ai-usage` | Ai usage |  |
-| GET | `/api/admin/backups` | Backups |  |
-| POST | `/api/admin/backups` | Backups (admin) |  |
-| GET | `/api/admin/backups/{name}` | Get backup |  |
-| POST | `/api/admin/backups/{name}/restore` | Restore (backup) |  |
-| GET | `/api/admin/mixologist` | Mixologist |  |
-| PATCH | `/api/admin/mixologist` | Update mixologist |  |
-| GET | `/api/admin/overview` | Server administration |  |
-| GET | `/api/admin/settings` | Settings |  |
-| PATCH | `/api/admin/settings` | Update settings |  |
-| GET | `/api/admin/sso` | Sso |  |
-| POST | `/api/admin/sso` | Sso (admin) |  |
-| DELETE | `/api/admin/sso/{id}` | Delete sso |  |
-| PATCH | `/api/admin/sso/{id}` | Update sso |  |
-| POST | `/api/admin/sso/{id}/test` | Checks the issuer answers and looks like an OpenID provider, without signing anyone in |  |
-| DELETE | `/api/admin/users/{userId}` | Delete user |  |
-| PATCH | `/api/admin/users/{userId}` | Update user | **`isAdmin`** boolean |
-| POST | `/api/admin/users/{userId}/security` | Help someone who's locked out |  |
-| GET | `/api/admin/users/{userId}/sso` | Sso |  |
-| DELETE | `/api/admin/users/{userId}/sso/{id}` | Delete sso |  |
-| PUT | `/api/admin/users/{userId}/sso/{id}` | Links by the person's username at the provider |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/admin/ai-usage` | Ai usage |  |  |
+| GET | `/api/admin/backups` | Backups |  |  |
+| POST | `/api/admin/backups` | Backups (admin) |  |  |
+| GET | `/api/admin/backups/{name}` | Get backup |  |  |
+| POST | `/api/admin/backups/{name}/restore` | Restore (backup) |  |  |
+| GET | `/api/admin/mixologist` | Mixologist |  |  |
+| PATCH | `/api/admin/mixologist` | Update mixologist |  |  |
+| GET | `/api/admin/overview` | Server administration |  |  |
+| GET | `/api/admin/settings` | Settings |  |  |
+| PATCH | `/api/admin/settings` | Update settings |  |  |
+| GET | `/api/admin/sso` | Sso |  |  |
+| POST | `/api/admin/sso` | Sso (admin) |  |  |
+| DELETE | `/api/admin/sso/{id}` | Delete sso |  |  |
+| PATCH | `/api/admin/sso/{id}` | Update sso |  |  |
+| POST | `/api/admin/sso/{id}/test` | Checks the issuer answers and looks like an OpenID provider, without signing anyone in |  |  |
+| DELETE | `/api/admin/users/{userId}` | Delete user |  |  |
+| PATCH | `/api/admin/users/{userId}` | Update user | **`isAdmin`** boolean |  |
+| POST | `/api/admin/users/{userId}/security` | Help someone who's locked out |  |  |
+| GET | `/api/admin/users/{userId}/sso` | Sso |  |  |
+| DELETE | `/api/admin/users/{userId}/sso/{id}` | Delete sso |  |  |
+| PUT | `/api/admin/users/{userId}/sso/{id}` | Links by the person's username at the provider |  |  |
 
 ## Shopping
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/homes/{homeId}/shopping` | List shopping |  |
-| POST | `/api/homes/{homeId}/shopping` | Accepts either structured fields or a quick-add line like "2 lb chicken thighs" | `name` string, `quantity` number, `unit` string, `category` string, `note` string, `price` number, `store` string, `text` string, `listId` string |
-| DELETE | `/api/homes/{homeId}/shopping/{id}` | Delete shopping |  |
-| PATCH | `/api/homes/{homeId}/shopping/{id}` | listId moves the item to another list (pulling something off Long term for a quick trip, say) | `name` string, `quantity` number, `unit` string, `category` string, `note` string, `price` number, `store` string, `checked` boolean, `addToInventory` boolean, `listId` string |
-| POST | `/api/homes/{homeId}/shopping/clear-checked` | Clear checked (shopping) | `listId` string |
-| GET | `/api/homes/{homeId}/shopping/history` | History |  |
-| GET | `/api/homes/{homeId}/shopping/lists` | The home's lists, Main first, each with how many things are still to buy on it |  |
-| POST | `/api/homes/{homeId}/shopping/lists` | Lists (shopping) | **`name`** string |
-| DELETE | `/api/homes/{homeId}/shopping/lists/{listId}` | Deleting a list never loses anything |  |
-| PATCH | `/api/homes/{homeId}/shopping/lists/{listId}` | Update list | **`name`** string |
-| POST | `/api/homes/{homeId}/shopping/receipt/apply` | Receipt scan, step 2 | `store` string, **`lines`** list of object |
-| POST | `/api/homes/{homeId}/shopping/receipt/read` | Receipt scan, step 1 | **`image`** string |
-| GET | `/api/homes/{homeId}/shopping/requests` | Waiting requests (or every recent one with ?status=all) |  |
-| POST | `/api/homes/{homeId}/shopping/requests` | Ask for something | **`name`** string, `note` string, `requestedBy` string, `source` string, `externalId` string |
-| POST | `/api/homes/{homeId}/shopping/requests/{id}/approve` | Approve (request) | `listId` string, `name` string, `quantity` number, `unit` string |
-| POST | `/api/homes/{homeId}/shopping/requests/{id}/decline` | Decline (request) |  |
-| GET | `/api/homes/{homeId}/shopping/requests/picks` | Things this home buys most, with an icon each |  |
-| POST | `/api/homes/{homeId}/shopping/requests/withdraw` | The kid changed their mind (took it off their list in the other app) | `source` string, **`externalId`** string |
-| GET | `/api/homes/{homeId}/shopping/spending` | Grocery spending |  |
-| GET | `/api/homes/{homeId}/shopping/suggestions` | Things bought before that aren't on this list yet (?list=, Main if left out) |  |
-| GET | `/api/homes/{homeId}/store-layouts` | Each store's aisle order |  |
-| PUT | `/api/homes/{homeId}/store-layouts` | Set store layouts | **`layouts`** list of object |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/homes/{homeId}/shopping` | List shopping |  | list of [ShoppingItem](#shoppingitem) |
+| POST | `/api/homes/{homeId}/shopping` | Accepts either structured fields or a quick-add line like "2 lb chicken thighs" | `name` string, `quantity` number, `unit` string, `category` string, `note` string, `price` number, `store` string, `text` string, `listId` string | list of [ShoppingItem](#shoppingitem) |
+| DELETE | `/api/homes/{homeId}/shopping/{id}` | Delete shopping |  |  |
+| PATCH | `/api/homes/{homeId}/shopping/{id}` | listId moves the item to another list (pulling something off Long term for a quick trip, say) | `name` string, `quantity` number, `unit` string, `category` string, `note` string, `price` number, `store` string, `checked` boolean, `addToInventory` boolean, `listId` string | [ShoppingItem](#shoppingitem) |
+| POST | `/api/homes/{homeId}/shopping/clear-checked` | Clear checked (shopping) | `listId` string |  |
+| GET | `/api/homes/{homeId}/shopping/history` | History |  | list of [ShoppingItem](#shoppingitem) |
+| GET | `/api/homes/{homeId}/shopping/lists` | The home's lists, Main first, each with how many things are still to buy on it |  | list of [ShoppingList](#shoppinglist) |
+| POST | `/api/homes/{homeId}/shopping/lists` | Lists (shopping) | **`name`** string |  |
+| DELETE | `/api/homes/{homeId}/shopping/lists/{listId}` | Deleting a list never loses anything |  |  |
+| PATCH | `/api/homes/{homeId}/shopping/lists/{listId}` | Update list | **`name`** string |  |
+| POST | `/api/homes/{homeId}/shopping/receipt/apply` | Receipt scan, step 2 | `store` string, **`lines`** list of object |  |
+| POST | `/api/homes/{homeId}/shopping/receipt/read` | Receipt scan, step 1 | **`image`** string |  |
+| GET | `/api/homes/{homeId}/shopping/requests` | Waiting requests (or every recent one with ?status=all) |  |  |
+| POST | `/api/homes/{homeId}/shopping/requests` | Ask for something | **`name`** string, `note` string, `requestedBy` string, `source` string, `externalId` string |  |
+| POST | `/api/homes/{homeId}/shopping/requests/{id}/approve` | Approve (request) | `listId` string, `name` string, `quantity` number, `unit` string |  |
+| POST | `/api/homes/{homeId}/shopping/requests/{id}/decline` | Decline (request) |  |  |
+| GET | `/api/homes/{homeId}/shopping/requests/picks` | Things this home buys most, with an icon each |  |  |
+| POST | `/api/homes/{homeId}/shopping/requests/withdraw` | The kid changed their mind (took it off their list in the other app) | `source` string, **`externalId`** string |  |
+| GET | `/api/homes/{homeId}/shopping/spending` | Grocery spending |  |  |
+| GET | `/api/homes/{homeId}/shopping/suggestions` | Things bought before that aren't on this list yet (?list=, Main if left out) |  |  |
+| GET | `/api/homes/{homeId}/store-layouts` | Each store's aisle order |  |  |
+| PUT | `/api/homes/{homeId}/store-layouts` | Set store layouts | **`layouts`** list of object |  |
 
 ## Sign-in
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| GET | `/api/auth/config` | Config |  |
-| GET | `/api/auth/google` | Google |  |
-| GET | `/api/auth/google/callback` | Callback |  |
-| POST | `/api/auth/invite` | Remembers a join code across the Google round trip for invite-only servers |  |
-| GET | `/api/auth/links` | Links |  |
-| DELETE | `/api/auth/links/{id}` | Delete link |  |
-| POST | `/api/auth/local` | Name-only sign-in for trusted home networks |  |
-| POST | `/api/auth/login` | Password sign-in, then a two-factor code if turned on |  |
-| POST | `/api/auth/login/2fa` | 2fa (login) |  |
-| POST | `/api/auth/logout` | Logout (auth) |  |
-| POST | `/api/auth/pair` | Pair (auth) |  |
-| POST | `/api/auth/pair-code` | Pairing lets a tablet or app sign in without typing a password on it |  |
-| POST | `/api/auth/passkey/login` | Login (passkey) |  |
-| POST | `/api/auth/passkey/login-options` | Login options (passkey) |  |
-| POST | `/api/auth/passkey/register` | Register (passkey) |  |
-| POST | `/api/auth/passkey/register-options` | Register options (passkey) |  |
-| DELETE | `/api/auth/passkeys/{id}` | Delete passkey |  |
-| POST | `/api/auth/password` | Password (auth) |  |
-| POST | `/api/auth/recovery-codes` | Recovery codes (auth) |  |
-| POST | `/api/auth/register` | Create an account with a username and password |  |
-| GET | `/api/auth/security` | The signed-in person's own security settings |  |
-| GET | `/api/auth/sessions` | Devices that are signed in |  |
-| DELETE | `/api/auth/sessions/{id}` | Delete session |  |
-| POST | `/api/auth/sessions/sign-out-others` | Sign out others (sessions) |  |
-| GET | `/api/auth/sso/{id}` | Signing in, and linking from Settings → Security |  |
-| GET | `/api/auth/sso/{id}/callback` | Callback |  |
-| POST | `/api/auth/totp/disable` | Disable (totp) |  |
-| POST | `/api/auth/totp/enable` | Enable (totp) |  |
-| POST | `/api/auth/totp/setup` | Setup (totp) |  |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| GET | `/api/auth/config` | Config |  |  |
+| GET | `/api/auth/google` | Google |  |  |
+| GET | `/api/auth/google/callback` | Callback |  |  |
+| POST | `/api/auth/invite` | Remembers a join code across the Google round trip for invite-only servers |  |  |
+| GET | `/api/auth/links` | Links |  |  |
+| DELETE | `/api/auth/links/{id}` | Delete link |  |  |
+| POST | `/api/auth/local` | Name-only sign-in for trusted home networks |  |  |
+| POST | `/api/auth/login` | Password sign-in, then a two-factor code if turned on |  |  |
+| POST | `/api/auth/login/2fa` | 2fa (login) |  |  |
+| POST | `/api/auth/logout` | Logout (auth) |  |  |
+| POST | `/api/auth/pair` | Pair (auth) |  |  |
+| POST | `/api/auth/pair-code` | Pairing lets a tablet or app sign in without typing a password on it |  |  |
+| POST | `/api/auth/passkey/login` | Login (passkey) |  |  |
+| POST | `/api/auth/passkey/login-options` | Login options (passkey) |  |  |
+| POST | `/api/auth/passkey/register` | Register (passkey) |  |  |
+| POST | `/api/auth/passkey/register-options` | Register options (passkey) |  |  |
+| DELETE | `/api/auth/passkeys/{id}` | Delete passkey |  |  |
+| POST | `/api/auth/password` | Password (auth) |  |  |
+| POST | `/api/auth/recovery-codes` | Recovery codes (auth) |  |  |
+| POST | `/api/auth/register` | Create an account with a username and password |  |  |
+| GET | `/api/auth/security` | The signed-in person's own security settings |  |  |
+| GET | `/api/auth/sessions` | Devices that are signed in |  |  |
+| DELETE | `/api/auth/sessions/{id}` | Delete session |  |  |
+| POST | `/api/auth/sessions/sign-out-others` | Sign out others (sessions) |  |  |
+| GET | `/api/auth/sso/{id}` | Signing in, and linking from Settings → Security |  |  |
+| GET | `/api/auth/sso/{id}/callback` | Callback |  |  |
+| POST | `/api/auth/totp/disable` | Disable (totp) |  |  |
+| POST | `/api/auth/totp/enable` | Enable (totp) |  |  |
+| POST | `/api/auth/totp/setup` | Setup (totp) |  |  |
 
 ## Voice
 
-| Method | Path | What it does | Body fields |
-| --- | --- | --- | --- |
-| POST | `/api/homes/{homeId}/voice` | Voice adds from Siri Shortcuts, Google (through Home Assistant) or Home Assistant Assist | `text` string, `list` string |
+| Method | Path | What it does | Body fields | Returns |
+| --- | --- | --- | --- | --- |
+| POST | `/api/homes/{homeId}/voice` | Voice adds from Siri Shortcuts, Google (through Home Assistant) or Home Assistant Assist | `text` string, `list` string |  |
+
+## Response shapes
+
+What the main routes answer with. Every field is always there; empty ones are `null`. Times are UTC.
+
+### Id
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | string |  |
+
+### Me
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `user` | object |  |
+| `homes` | list of object |  |
+
+### Home
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | string |  |
+| `name` | string |  |
+| `role` | `manager` / `member` |  |
+| `joinCode` | string or null |  |
+| `calendarUrl` | string or null |  |
+| `members` | list of object |  |
+| `settings` | object |  |
+
+### Item
+
+A pantry item
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | string |  |
+| `name` | string |  |
+| `category` | string |  |
+| `location` | string |  |
+| `icon` | string or null |  |
+| `photo` | string or null |  |
+| `quantity` | number |  |
+| `unit` | string or null | Null means a count |
+| `lowThreshold` | number or null |  |
+| `barcode` | string or null |  |
+| `expiresOn` | string or null |  |
+| `markedLow` | boolean |  |
+| `frozenOn` | string or null |  |
+| `sizeQuantity` | number or null | What one holds, e.g. 15 for a 15 oz can |
+| `sizeUnit` | string or null |  |
+| `isLow` | boolean | Marked low, or at or under lowThreshold |
+| `onShoppingList` | boolean |  |
+| `updatedAt` | string | UTC, "YYYY-MM-DD HH:MM:SS" |
+
+### HistoryEntry
+
+One change to the pantry
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | number |  |
+| `itemId` | string or null |  |
+| `itemName` | string |  |
+| `delta` | number |  |
+| `unit` | string or null |  |
+| `quantityAfter` | number or null |  |
+| `reason` | string | e.g. "bought", "cooked Omelette", "undo: bought" |
+| `createdAt` | string | UTC, "YYYY-MM-DD HH:MM:SS" |
+| `userName` | string or null |  |
+
+### ShoppingList
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | string |  |
+| `name` | string |  |
+| `open` | number | Things still to buy on it |
+| `main` | boolean |  |
+
+### ShoppingItem
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | string |  |
+| `name` | string |  |
+| `quantity` | number or null |  |
+| `unit` | string or null |  |
+| `category` | string |  |
+| `note` | string or null |  |
+| `checked` | boolean |  |
+| `createdAt` | string | UTC, "YYYY-MM-DD HH:MM:SS" |
+| `checkedAt` | string or null |  |
+| `addedBy` | string or null | Who added it |
+| `price` | number or null |  |
+| `store` | string or null |  |
+| `lastPrice` | number or null | What it cost last time |
+| `listId` | string or null |  |
+
+### RecipeCard
+
+A recipe in the recipe list
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | string |  |
+| `title` | string |  |
+| `image` | string or null |  |
+| `servings` | number or null |  |
+| `tags` | list of string |  |
+| `totalMinutes` | number or null |  |
+| `ingredientCount` | number |  |
+| `isPublic` | boolean |  |
+| `ready` | `ready` / `almost` / `missing` | Whether the pantry has what it needs |
+| `missing` | list of string |  |
+| `swappable` | list of string |  |
+| `favorite` | boolean |  |
+| `rating` | number or null |  |
+| `collections` | list of string |  |
+| `costPerServing` | number or null |  |
+| `usesExpiring` | list of string |  |
+| `dietWarnings` | number |  |
+| `missingTools` | list of string |  |
+
+### Ingredient
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `name` | string |  |
+| `quantity` | number or null |  |
+| `unit` | string or null |  |
+| `note` | string or null |  |
+| `optional` | boolean |  |
+| `matched` | list of string | Pantry items it was matched to |
+| `linked` | boolean |  |
+| `availability` | `have` / `low` / `missing` / `unknown` |  |
+
+### Recipe
+
+One recipe in full, checked against the pantry
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | string |  |
+| `title` | string |  |
+| `description` | string |  |
+| `servings` | number or null |  |
+| `prepMinutes` | number or null |  |
+| `cookMinutes` | number or null |  |
+| `sourceUrl` | string or null |  |
+| `image` | string or null |  |
+| `instructions` | list of string |  |
+| `tags` | list of string |  |
+| `isPublic` | boolean |  |
+| `noPublicShare` | boolean |  |
+| `shareSlug` | string or null |  |
+| `createdAt` | string | UTC, "YYYY-MM-DD HH:MM:SS" |
+| `updatedAt` | string | UTC, "YYYY-MM-DD HH:MM:SS" |
+| `ingredients` | list of [Ingredient](#ingredient) |  |
+| `status` | `ready` / `almost` / `missing` |  |
+| `missing` | list of string |  |
+| `swappable` | list of object |  |
+| `canAskGordy` | boolean |  |
+| `cost` | object | total, perServing, priced, of, unpriced |
+| `favorite` | boolean |  |
+| `rating` | number or null |  |
+| `notes` | string |  |
+| `collections` | list of string |  |
+| `cookCount` | number |  |
+| `lastCooked` | string or null |  |
+| `dietClashes` | list of object |  |
+| `missingTools` | list of string |  |
+| `nutrition` | object or null | Per serving, when known |
+| `parent` | object or null | The recipe this is a variation of |
+| `variations` | list of object |  |
+
+### CookResult
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `used` | list of object | What came out of the pantry |
+| `skipped` | list of string | Ingredients not in the pantry |
+| `unmeasured` | list of string | In the pantry, but in amounts the recipe's couldn't be worked out from, so left alone |
+| `historyIds` | list of number | Pass to POST /history/undo to put it all back |
+
+### Meal
+
+A meal on the plan
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | string |  |
+| `date` | string | YYYY-MM-DD |
+| `slot` | `breakfast` / `lunch` / `dinner` / `snack` |  |
+| `recipeId` | string or null |  |
+| `title` | string or null |  |
+| `image` | string or null |  |
+| `note` | string or null |  |
+| `cookedAt` | string or null |  |
+| `cookId` | string or null | Who is cooking |
+| `cookName` | string or null |  |
+| `nutrition` | object or null | One serving of the recipe, when known |
+
+### HaSummary
+
+One sensor for Home Assistant
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `shopping_count` | number |  |
+| `shopping` | list of string |  |
+| `low_stock_count` | number |  |
+| `low_stock` | list of string |  |
+| `out_of_stock_count` | number |  |
+| `out_of_stock` | list of string |  |
+| `expiring_soon` | list of string |  |
+| `todays_meals` | list of string |  |
+| `tonight` | string or null |  |
+| `tonight_cook` | string or null |  |
+| `tonight_recipe_id` | string or null |  |
+| `tonight_cooked` | boolean |  |
+| `ready_to_cook_count` | number |  |
+| `recipe_count` | number |  |
+| `item_count` | number |  |
+| `ready_to_cook` | list of string |  |
