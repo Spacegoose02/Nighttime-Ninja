@@ -2,6 +2,18 @@
 
 Every release, newest first. The full notes for each one are on its [GitHub release page](https://github.com/Spacegoose02/Nighttime-Ninja/releases).
 
+## [0.28.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.28.0) - 2026-12-23
+
+Much more for AI assistants over MCP, read-only API tokens, adding things to the list when they run low, price per unit, and six bug fixes.
+
+- **More MCP tools:** assistants can now check pantry alerts, see what you can make, check off the list, update the pantry, mark things running low, plan meals, cook a recipe and import one (6 tools become 14). Search, recipes, lists and the meal plan tools got smarter too. See [docs/mcp.md](docs/mcp.md).
+- **Read-only API tokens:** a new **Read only** checkbox in Settings → Connections makes a token that can only look.
+- **Add to the list when running low:** a new setting in Settings → Home (off by default) puts a pantry item on the shopping list when it runs low or runs out.
+- **Price per unit:** Shopping → Spending compares the price per pound, liter or each at every store, cheapest first.
+- **Fixes:** shopping amounts that can't be added together get their own line instead of being lost, "I cooked this" says what it couldn't take out, no more double sends to Claude, notifications for things added with an API token, and undo after a pantry change points at the right entry.
+- **Claude models:** Opus 5.6, Sonnet 5.6 and Fable 5.2 are in the picker, and Opus 5.6 is the new default.
+- **For developers:** the [API reference](docs/api.md) shows what the main routes return, and there's an [AGENTS.md](AGENTS.md) for AI coding agents.
+
 ## [0.27.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.27.0) - 2026-12-14
 
 A fresh look for the raccoon, the app icon and every avatar, and new pantry icons.
