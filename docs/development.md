@@ -26,7 +26,11 @@ npm run typecheck
 
 ## The API reference
 
-The API reference is built from the server's own routes: each route's request shape (from `server/src/schemas.ts`) and the comment written above it in the code. A running server serves it at `/api/docs`, with the OpenAPI 3.1 document at `/api/openapi.json`, so those always match the code. When you add or change a route, give it a one-line comment saying what it does and a `schema: body(...)` for the fields it takes, then refresh the copy on the documentation site:
+The API reference is built from the server's own routes: each route's request shape (from `server/src/schemas.ts`) and the comment written above it in the code. A running server serves it at `/api/docs`, with the OpenAPI 3.1 document at `/api/openapi.json`, so those always match the code. When you add or change a route, give it a one-line comment saying what it does and a `schema: body(...)` for the fields it takes, then refresh the copy on the documentation site.
+
+What a route answers with is written down in `server/src/apishapes.ts` for the main routes. If you change what one of those sends back, update its shape there too: `server/src/openapi.test.ts` calls each of them and fails when a field is missing from the shape or the shape lists one the route doesn't send.
+
+
 
 ```bash
 npm run api-docs            # rewrites docs/api.md and docs/openapi.json

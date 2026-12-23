@@ -1610,7 +1610,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -1662,7 +1669,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Home"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -2813,7 +2827,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HaSummary"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -2840,7 +2861,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntry"
+                  }
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -3111,7 +3142,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Item"
+                  }
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -3229,7 +3270,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Item"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -3825,7 +3873,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Meal"
+                  }
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -3908,7 +3966,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meal"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -4600,7 +4665,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RecipeCard"
+                  }
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -4638,7 +4713,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Id"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -4706,7 +4788,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -4800,7 +4889,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CookResult"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -5499,7 +5595,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShoppingItem"
+                  }
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -5594,7 +5700,17 @@
         },
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShoppingItem"
+                  }
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -5731,7 +5847,14 @@
         },
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingItem"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -5806,7 +5929,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShoppingItem"
+                  }
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -5833,7 +5966,17 @@
         ],
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShoppingList"
+                  }
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -6938,7 +7081,14 @@
         "summary": "Me",
         "responses": {
           "200": {
-            "description": "Success. Most routes answer with JSON."
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
           },
           "4XX": {
             "$ref": "#/components/responses/Error"
@@ -7304,6 +7454,1171 @@
       }
     },
     "schemas": {
+      "Id": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "username": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "avatar": {
+                "type": "string"
+              },
+              "theme": {
+                "type": "string"
+              },
+              "units": {
+                "type": "string",
+                "enum": [
+                  "us",
+                  "metric"
+                ]
+              },
+              "isAdmin": {
+                "type": "boolean"
+              },
+              "lastHomeId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "username",
+              "email",
+              "avatar",
+              "theme",
+              "units",
+              "isAdmin",
+              "lastHomeId"
+            ]
+          },
+          "homes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "manager",
+                    "member"
+                  ]
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "hiddenPages": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "role",
+                "currency",
+                "hiddenPages"
+              ]
+            }
+          }
+        },
+        "required": [
+          "user",
+          "homes"
+        ]
+      },
+      "Home": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "manager",
+              "member"
+            ]
+          },
+          "joinCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "calendarUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "avatar": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "joined_at": {
+                  "type": "string",
+                  "description": "UTC, \"YYYY-MM-DD HH:MM:SS\""
+                },
+                "diets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "allergies": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "avatar",
+                "role",
+                "joined_at",
+                "diets",
+                "allergies"
+              ]
+            }
+          },
+          "settings": {
+            "type": "object",
+            "properties": {
+              "zipCode": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "stores": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "krogerLocationId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "locations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "equipment": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "hiddenPages": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "currency": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "zipCode",
+              "stores",
+              "krogerLocationId",
+              "locations",
+              "categories",
+              "equipment",
+              "hiddenPages",
+              "currency"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "joinCode",
+          "calendarUrl",
+          "members",
+          "settings"
+        ]
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "icon": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "photo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Null means a count"
+          },
+          "lowThreshold": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "barcode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expiresOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "markedLow": {
+            "type": "boolean"
+          },
+          "frozenOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sizeQuantity": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "What one holds, e.g. 15 for a 15 oz can"
+          },
+          "sizeUnit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isLow": {
+            "type": "boolean",
+            "description": "Marked low, or at or under lowThreshold"
+          },
+          "onShoppingList": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "UTC, \"YYYY-MM-DD HH:MM:SS\""
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "location",
+          "icon",
+          "photo",
+          "quantity",
+          "unit",
+          "lowThreshold",
+          "barcode",
+          "expiresOn",
+          "markedLow",
+          "frozenOn",
+          "sizeQuantity",
+          "sizeUnit",
+          "isLow",
+          "onShoppingList",
+          "updatedAt"
+        ],
+        "description": "A pantry item"
+      },
+      "HistoryEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "delta": {
+            "type": "number"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quantityAfter": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "e.g. \"bought\", \"cooked Omelette\", \"undo: bought\""
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "UTC, \"YYYY-MM-DD HH:MM:SS\""
+          },
+          "userName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "itemId",
+          "itemName",
+          "delta",
+          "unit",
+          "quantityAfter",
+          "reason",
+          "createdAt",
+          "userName"
+        ],
+        "description": "One change to the pantry"
+      },
+      "ShoppingList": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "open": {
+            "type": "number",
+            "description": "Things still to buy on it"
+          },
+          "main": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "open",
+          "main"
+        ]
+      },
+      "ShoppingItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checked": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "UTC, \"YYYY-MM-DD HH:MM:SS\""
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "addedBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who added it"
+          },
+          "price": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "store": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastPrice": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "What it cost last time"
+          },
+          "listId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "quantity",
+          "unit",
+          "category",
+          "note",
+          "checked",
+          "createdAt",
+          "checkedAt",
+          "addedBy",
+          "price",
+          "store",
+          "lastPrice",
+          "listId"
+        ]
+      },
+      "RecipeCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "servings": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "totalMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ingredientCount": {
+            "type": "number"
+          },
+          "isPublic": {
+            "type": "boolean"
+          },
+          "ready": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "almost",
+              "missing"
+            ],
+            "description": "Whether the pantry has what it needs"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "swappable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "rating": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "costPerServing": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "usesExpiring": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dietWarnings": {
+            "type": "number"
+          },
+          "missingTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "image",
+          "servings",
+          "tags",
+          "totalMinutes",
+          "ingredientCount",
+          "isPublic",
+          "ready",
+          "missing",
+          "swappable",
+          "favorite",
+          "rating",
+          "collections",
+          "costPerServing",
+          "usesExpiring",
+          "dietWarnings",
+          "missingTools"
+        ],
+        "description": "A recipe in the recipe list"
+      },
+      "Ingredient": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "matched": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Pantry items it was matched to"
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "have",
+              "low",
+              "missing",
+              "unknown"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "quantity",
+          "unit",
+          "note",
+          "optional",
+          "matched",
+          "linked",
+          "availability"
+        ]
+      },
+      "Recipe": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "servings": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "prepMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cookMinutes": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "sourceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instructions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "isPublic": {
+            "type": "boolean"
+          },
+          "noPublicShare": {
+            "type": "boolean"
+          },
+          "shareSlug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "UTC, \"YYYY-MM-DD HH:MM:SS\""
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "UTC, \"YYYY-MM-DD HH:MM:SS\""
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Ingredient"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "almost",
+              "missing"
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "swappable": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "canAskGordy": {
+            "type": "boolean"
+          },
+          "cost": {
+            "type": "object",
+            "description": "total, perServing, priced, of, unpriced"
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "rating": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cookCount": {
+            "type": "number"
+          },
+          "lastCooked": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "dietClashes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "missingTools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "nutrition": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Per serving, when known"
+          },
+          "parent": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The recipe this is a variation of"
+          },
+          "variations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "servings",
+          "prepMinutes",
+          "cookMinutes",
+          "sourceUrl",
+          "image",
+          "instructions",
+          "tags",
+          "isPublic",
+          "noPublicShare",
+          "shareSlug",
+          "createdAt",
+          "updatedAt",
+          "ingredients",
+          "status",
+          "missing",
+          "swappable",
+          "canAskGordy",
+          "cost",
+          "favorite",
+          "rating",
+          "notes",
+          "collections",
+          "cookCount",
+          "lastCooked",
+          "dietClashes",
+          "missingTools",
+          "nutrition",
+          "parent",
+          "variations"
+        ],
+        "description": "One recipe in full, checked against the pantry"
+      },
+      "CookResult": {
+        "type": "object",
+        "properties": {
+          "used": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "name",
+                "amount",
+                "unit"
+              ]
+            },
+            "description": "What came out of the pantry"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Ingredients not in the pantry"
+          },
+          "unmeasured": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "In the pantry, but in amounts the recipe's couldn't be worked out from, so left alone"
+          },
+          "historyIds": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Pass to POST /history/undo to put it all back"
+          }
+        },
+        "required": [
+          "used",
+          "skipped",
+          "unmeasured",
+          "historyIds"
+        ]
+      },
+      "Meal": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "description": "YYYY-MM-DD"
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ]
+          },
+          "recipeId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cookedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cookId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Who is cooking"
+          },
+          "cookName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nutrition": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "One serving of the recipe, when known"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "slot",
+          "recipeId",
+          "title",
+          "image",
+          "note",
+          "cookedAt",
+          "cookId",
+          "cookName",
+          "nutrition"
+        ],
+        "description": "A meal on the plan"
+      },
+      "HaSummary": {
+        "type": "object",
+        "properties": {
+          "shopping_count": {
+            "type": "number"
+          },
+          "shopping": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "low_stock_count": {
+            "type": "number"
+          },
+          "low_stock": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "out_of_stock_count": {
+            "type": "number"
+          },
+          "out_of_stock": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "expiring_soon": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "todays_meals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tonight": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tonight_cook": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tonight_recipe_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tonight_cooked": {
+            "type": "boolean"
+          },
+          "ready_to_cook_count": {
+            "type": "number"
+          },
+          "recipe_count": {
+            "type": "number"
+          },
+          "item_count": {
+            "type": "number"
+          },
+          "ready_to_cook": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "shopping_count",
+          "shopping",
+          "low_stock_count",
+          "low_stock",
+          "out_of_stock_count",
+          "out_of_stock",
+          "expiring_soon",
+          "todays_meals",
+          "tonight",
+          "tonight_cook",
+          "tonight_recipe_id",
+          "tonight_cooked",
+          "ready_to_cook_count",
+          "recipe_count",
+          "item_count",
+          "ready_to_cook"
+        ],
+        "description": "One sensor for Home Assistant"
+      },
       "Error": {
         "type": "object",
         "properties": {

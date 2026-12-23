@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance, FastifySchema } from 'fastify';
+import { responseSchema, SHAPES } from './apishapes.ts';
 
 type Json = Record<string, unknown>;
 
@@ -220,8 +221,9 @@ export function buildOpenApi(routes: CollectedRoute[], version: string): Json {
     } else if (bodySchema && r.method === 'DELETE' && bodySchema.properties) {
       op.requestBody = { required: false, content: { 'application/json': { schema: bodySchema } } };
     }
+    const shape = responseSchema(r.method, r.url);
     op.responses = {
-      200: { description: 'Success. Most routes answer with JSON.' },
+      200: shape ? { description: 'Success.', content: { 'application/json': { schema: shape } } } : { description: 'Success. Most routes answer with JSON.' },
       '4XX': { $ref: '#/components/responses/Error' },
     };
     paths[p] ??= {};
@@ -257,6 +259,7 @@ export function buildOpenApi(routes: CollectedRoute[], version: string): Json {
         sessionCookie: { type: 'apiKey', in: 'cookie', name: 'nn_session', description: 'The signed session cookie set when someone signs in.' },
       },
       schemas: {
+        ...SHAPES,
         Error: { type: 'object', properties: { error: { type: 'string', description: 'What went wrong, in a sentence a person can act on.' } }, required: ['error'] },
       },
       responses: {
