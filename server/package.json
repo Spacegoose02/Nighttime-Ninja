@@ -9,13 +9,13 @@
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.16.0",
-    "@fastify/compress": "^9.3.1",
-    "@fastify/cookie": "^11.1.5",
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@fastify/compress": "^9.4.2",
+    "@fastify/cookie": "^11.1.6",
     "@fastify/static": "^11.0.0",
-    "@simplewebauthn/server": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "fast-xml-parser": "^5.12.1",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "openid-client": "^6.9.1",
     "qrcode": "^1.5.4",
     "undici": "^8.14.1",
