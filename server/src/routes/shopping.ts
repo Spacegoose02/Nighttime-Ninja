@@ -5,7 +5,7 @@ import { tx, type Row } from '../db.ts';
 import { HttpError, newId, num, parseJson, str } from '../util.ts';
 import { guessItem } from '../../../shared/catalog.ts';
 import { matchKey, parseIngredient } from '../../../shared/recipe.ts';
-import { convert } from '../../../shared/units.ts';
+import { convert, normalizeUnit, unitDimension } from '../../../shared/units.ts';
 import { stockByName, undoHistory } from './inventory.ts';
 import { body, flag, list, number, text } from '../schemas.ts';
 import { listAdded } from '../push.ts';
@@ -52,6 +52,49 @@ function findList(db: DatabaseSync, homeId: string, listId: unknown): Row | null
  */
 export function listFor(db: DatabaseSync, homeId: string, listId: unknown): string {
   return (findList(db, homeId, listId)?.id as string | undefined) ?? mainList(db, homeId);
+}
+
+/**
+ * The unit a price is compared in: pounds or kilograms by weight, fluid ounces or liters by volume, each for counts,
+ * and the unit itself for packages, bunches and so on.
+ */
+export function comparisonUnit(unit: string | null, metric: boolean): string {
+  const dim = unitDimension(unit);
+  if (dim === 'mass') return metric ? 'kg' : 'lb';
+  if (dim === 'volume') return metric ? 'l' : 'fl oz';
+  return !unit || convert(1, unit, 'each') != null ? 'each' : (normalizeUnit(unit) ?? unit.trim().toLowerCase());
+}
+
+export interface UnitPrice { name: string; unit: string; stores: { store: string | null; perUnit: number; times: number }[] }
+
+/**
+ * What things cost per pound (or liter, or each) at each store, from what was bought with a price and an amount,
+ * so "3 lb for $8.97 at Costco" and "1 lb for $3.49 at Kroger" can be compared. Cheapest store first.
+ */
+export function unitPrices(rows: { name: string; quantity: number | null; unit: string | null; price: number | null; store: string | null }[], metric: boolean): UnitPrice[] {
+  const groups = new Map<string, { name: string; unit: string; stores: Map<string, { store: string | null; sum: number; times: number }> }>();
+  for (const r of rows) {
+    if (r.price == null || !(r.price > 0) || r.quantity == null || !(r.quantity > 0)) continue;
+    const unit = comparisonUnit(r.unit, metric);
+    // Packages, bunches and the like are compared as they are: so many dollars a package.
+    const amount = convert(r.quantity, r.unit, unit) ?? (unit !== 'each' && unitDimension(r.unit) === 'count' ? r.quantity : null);
+    if (amount == null || !(amount > 0)) continue;
+    const key = `${r.name.toLowerCase()}\n${unit}`;
+    const g = groups.get(key) ?? { name: r.name, unit, stores: new Map() };
+    groups.set(key, g);
+    const storeKey = (r.store ?? '').toLowerCase();
+    const s = g.stores.get(storeKey) ?? { store: r.store, sum: 0, times: 0 };
+    g.stores.set(storeKey, s);
+    s.sum += r.price / amount;
+    s.times++;
+  }
+  return [...groups.values()]
+    .map((g) => ({
+      name: g.name, unit: g.unit,
+      stores: [...g.stores.values()].map((s) => ({ store: s.store, perUnit: Math.round((s.sum / s.times) * 100) / 100, times: s.times })).sort((a, b) => a.perUnit - b.perUnit),
+    }))
+    .sort((a, b) => b.stores.length - a.stores.length || b.stores.reduce((n, s) => n + s.times, 0) - a.stores.reduce((n, s) => n + s.times, 0) || a.name.localeCompare(b.name))
+    .slice(0, 40);
 }
 
 /** A price in dollars and cents, or null for blank, negative or silly amounts. */
@@ -297,7 +340,11 @@ export function shoppingRoutes(app: FastifyInstance, db: DatabaseSync): void {
       FROM shopping_items WHERE ${priced} GROUP BY lower(name) ORDER BY total DESC LIMIT 40`).all(ctx.homeId, since) as Row[];
     const stores = db.prepare(`SELECT store, ROUND(SUM(price), 2) AS total FROM shopping_items
       WHERE ${priced} AND store IS NOT NULL GROUP BY store ORDER BY total DESC`).all(ctx.homeId, since) as Row[];
-    return { weeks: byWeek, items, stores };
+    // Price per pound (or liter, or each) at each store, in the units the person reading picked.
+    const bought = db.prepare(`SELECT name, quantity, unit, price, store FROM shopping_items WHERE ${priced} AND quantity > 0`)
+      .all(ctx.homeId, since) as { name: string; quantity: number; unit: string | null; price: number; store: string | null }[];
+    const metric = (db.prepare('SELECT units FROM users WHERE id = ?').get(ctx.user?.id ?? '') as Row | undefined)?.units === 'metric';
+    return { weeks: byWeek, items, stores, unitPrices: unitPrices(bought, metric) };
   });
 
   // Each store's aisle order: the category the list should start with, then the next, and so on.

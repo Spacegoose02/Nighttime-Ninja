@@ -18,7 +18,7 @@ import { tx, type Row } from './db.ts';
 import { listAdded } from './push.ts';
 import { addShoppingItem, checkOff } from './routes/shopping.ts';
 import { checkIngredients, cookRecipe, fetchPage, loadRecipe, saveRecipe, stockIndex } from './routes/recipes.ts';
-import { adjustItem, itemByName, LOW_SQL, stockByName } from './routes/inventory.ts';
+import { adjustItem, itemByName, listIfNewlyLow, LOW_SQL, stockByName } from './routes/inventory.ts';
 import { findRecipes } from './routes/chef.ts';
 import { rateLimit } from './security.ts';
 import { HttpError, localDate, newId } from './util.ts';
@@ -225,17 +225,19 @@ export const TOOLS: Tool[] = [
   {
     name: 'mark_running_low',
     title: 'Mark running low',
-    description: 'Marks pantry items as running low, so they show up for the next shopping trip. Use when the person says something is nearly out.',
+    description: 'Marks pantry items as running low, so they show up for the next shopping trip (and go on the list by themselves when the home has that turned on). Use when the person says something is nearly out.',
     inputSchema: obj({ names: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 30 } }, ['names']),
     readOnly: false,
     idempotent: true,
-    run: (db, { homeId }, a) => {
+    run: (db, { homeId, by }, a) => {
       const marked: string[] = [];
       const notFound: string[] = [];
       for (const name of strings(a.names, 30)) {
         const id = itemByName(db, homeId, name);
         if (!id) { notFound.push(name); continue; }
+        const before = db.prepare('SELECT * FROM items WHERE id = ?').get(id) as Row;
         db.prepare("UPDATE items SET marked_low = 1, updated_at = datetime('now') WHERE id = ?").run(id);
+        listIfNewlyLow(db, homeId, before, null, by);
         marked.push((db.prepare('SELECT name FROM items WHERE id = ?').get(id) as Row).name as string);
       }
       if (marked.length) publish(homeId, { area: 'items', by: null });

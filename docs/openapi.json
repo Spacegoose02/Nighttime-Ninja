@@ -1752,6 +1752,9 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "autoListLow": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -7687,6 +7690,10 @@
               },
               "currency": {
                 "type": "string"
+              },
+              "autoListLow": {
+                "type": "boolean",
+                "description": "Things that run low go on the shopping list by themselves"
               }
             },
             "required": [
@@ -7697,7 +7704,8 @@
               "categories",
               "equipment",
               "hiddenPages",
-              "currency"
+              "currency",
+              "autoListLow"
             ]
           }
         },

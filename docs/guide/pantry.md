@@ -21,7 +21,7 @@ The pantry is what your home has and where it lives. Items are grouped by catego
 
 ## Keeping track
 
-- **Low warning**: set the amount at which an item counts as running low, or tap **Mark as running low**. Low and out-of-stock items show on Home and in the **Running low** and **Out of stock** filters.
+- **Low warning**: set the amount at which an item counts as running low, or tap **Mark as running low**. Low and out-of-stock items show on Home and in the **Running low** and **Out of stock** filters. A home manager can turn on **Add to the list when running low** in **Settings → Home**, and anything that runs low or runs out goes on the main shopping list by itself, once, unless it's already on a list.
 - **Expiry dates** show on Home a few days ahead, and [recipes](recipes.md) can filter to ones that use them up. Freezer items remember when they were frozen.
 - **Sizes**: tell an item how much each one holds ("each can is 15 oz", "each jar holds 2 cups") and **I cooked this** takes the right amount out.
 - **Thrown out** on an item logs it as waste. **History** shows every change (who, when and why) plus what went in the bin in the last 30 days and roughly what it cost. Most changes can be undone from the message that pops up.

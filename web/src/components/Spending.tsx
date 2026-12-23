@@ -4,7 +4,8 @@ import { useApp, useLoad } from '../state.tsx';
 
 interface Week { week: string; total: number; items: number }
 interface ItemCost { name: string; times: number; total: number; average: number; low: number; high: number }
-interface Spend { weeks: Week[]; items: ItemCost[]; stores: { store: string; total: number }[] }
+interface UnitPrice { name: string; unit: string; stores: { store: string | null; perUnit: number; times: number }[] }
+interface Spend { weeks: Week[]; items: ItemCost[]; stores: { store: string; total: number }[]; unitPrices?: UnitPrice[] }
 
 let currency = 'USD';
 /** Set from the current home, so prices show in the money it pays in. */
@@ -74,6 +75,28 @@ export function Spending() {
                   <td>{dollars(i.total)}</td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {!!data?.unitPrices?.length && (
+        <div className="card">
+          <h2>Price per unit</h2>
+          <p className="small muted" style={{ marginTop: 0 }}>From what you bought with a price and an amount. Cheapest store first.</p>
+          <table>
+            <thead><tr><th>Item</th><th>Best</th><th>Elsewhere</th></tr></thead>
+            <tbody>
+              {data.unitPrices.map((u) => {
+                const [best, ...rest] = u.stores;
+                const per = (n: number) => `${dollars(n)}/${u.unit}`;
+                return (
+                  <tr key={`${u.name}-${u.unit}`}>
+                    <td>{u.name}</td>
+                    <td><strong>{per(best.perUnit)}</strong>{best.store && <span className="small muted"> at {best.store}</span>}</td>
+                    <td className="small muted">{rest.map((s) => `${per(s.perUnit)}${s.store ? ` at ${s.store}` : ''}`).join(' · ')}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

@@ -27,7 +27,7 @@ Changes show up on everyone's screen right away, and the list keeps working with
 ## History, Spending and Requests
 
 - **History** lists what you've bought. Tap anything to add it again.
-- **Spending** adds up what you paid, from prices you type next to items or from a **receipt scan** (needs [AI](../ai.md)). Recipes and the meal plan use these prices to estimate cost.
+- **Spending** adds up what you paid, from prices you type next to items or from a **receipt scan** (needs [AI](../ai.md)). Recipes and the meal plan use these prices to estimate cost. **Price per unit** compares what things cost per pound, liter or each at every store you've bought them from (it needs the amount on the line as well as the price), with the cheapest first.
 - **Requests** holds groceries kids asked for in [Den Duty](../den-duty.md). Pick which list a yes goes on, then answer each one.
 
 ## Where items come from

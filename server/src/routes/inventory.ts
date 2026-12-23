@@ -8,6 +8,7 @@ import { matchKey } from '../../../shared/recipe.ts';
 import { normalizeUnit } from '../../../shared/units.ts';
 import { addShoppingItem } from './shopping.ts';
 import { listAdded } from '../push.ts';
+import { publish } from '../live.ts';
 import { useLabel } from './homes.ts';
 import { body, flag, list, number, text } from '../schemas.ts';
 import { publicFetch } from '../security.ts';
@@ -34,20 +35,42 @@ export const LOW_SQL = '(marked_low = 1 OR (low_threshold IS NOT NULL AND quanti
 export function recordHistory(
   db: DatabaseSync,
   h: { homeId: string; itemId: string | null; itemName: string; delta: number; unit: string | null; after: number | null; reason: string; userId: string | null },
-): void {
-  db.prepare(`INSERT INTO inventory_history (home_id, item_id, item_name, delta, unit, quantity_after, reason, user_id)
+): number {
+  const res = db.prepare(`INSERT INTO inventory_history (home_id, item_id, item_name, delta, unit, quantity_after, reason, user_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(h.homeId, h.itemId, h.itemName, h.delta, h.unit, h.after, h.reason, h.userId);
+  return Number(res.lastInsertRowid);
 }
 
-/** Changes an item's quantity (never below zero) and logs it. */
+/** Whether an item counts as low: marked low, at or under its warning level, or all gone. */
+const isLowRow = (r: Row) => !!r.marked_low || (r.low_threshold != null && (r.quantity as number) <= (r.low_threshold as number)) || (r.quantity as number) <= 0;
+
+/**
+ * When the home has "Add to the list when running low" on, puts an item that has just become low on the main
+ * shopping list, unless it's already on a list. Pass the item as it was before the change. Returns what it added.
+ */
+export function listIfNewlyLow(db: DatabaseSync, homeId: string, before: Row, userId: string | null, byName: string | null = null): Row | null {
+  if (isLowRow(before)) return null;
+  const setting = db.prepare('SELECT auto_list_low FROM home_settings WHERE home_id = ?').get(homeId) as Row | undefined;
+  if (!setting?.auto_list_low) return null;
+  const now = db.prepare('SELECT * FROM items WHERE id = ? AND home_id = ?').get(before.id as string, homeId) as Row | undefined;
+  if (!now || !isLowRow(now) || shoppingKeys(db, homeId).has(matchKey(now.name as string))) return null;
+  const added = addShoppingItem(db, homeId, { name: now.name as string, category: now.category as string, unit: now.unit as string | null, note: 'running low' }, userId);
+  listAdded(db, homeId, userId, [added], byName);
+  publish(homeId, { area: 'shopping', by: null });
+  return added;
+}
+
+/** Changes an item's quantity (never below zero) and logs it. The result carries the history row's id, for undo. */
 export function adjustItem(db: DatabaseSync, homeId: string, itemId: string, delta: number, reason: string, userId: string | null): Row {
   const item = db.prepare('SELECT * FROM items WHERE id = ? AND home_id = ?').get(itemId, homeId) as Row | undefined;
   if (!item) throw new HttpError(404, 'Item not found');
   const after = Math.max(0, Math.round(((item.quantity as number) + delta) * 1000) / 1000);
   // Restocking clears a "running low" mark.
   db.prepare(`UPDATE items SET quantity = ?, marked_low = CASE WHEN ? > 0 THEN 0 ELSE marked_low END, updated_at = datetime('now') WHERE id = ?`).run(after, delta, itemId);
-  recordHistory(db, { homeId, itemId, itemName: item.name as string, delta: after - (item.quantity as number), unit: item.unit as string | null, after, reason, userId });
-  return { ...item, quantity: after };
+  const historyId = recordHistory(db, { homeId, itemId, itemName: item.name as string, delta: after - (item.quantity as number), unit: item.unit as string | null, after, reason, userId });
+  // After the history row, so nothing this adds to the shopping list gets in the way of reading its id.
+  if (delta < 0) listIfNewlyLow(db, homeId, item, userId);
+  return { ...item, quantity: after, historyId };
 }
 
 /** The pantry item with this name: the exact name first, then the same food written differently ("Avocado" for "avocados"). */
@@ -66,16 +89,12 @@ export function itemByName(db: DatabaseSync, homeId: string, name: string): stri
  */
 export function stockByName(db: DatabaseSync, homeId: string, name: string, quantity: number, unit: string | null, reason: string, userId: string | null): number {
   const existing = itemByName(db, homeId, name);
-  if (existing) {
-    adjustItem(db, homeId, existing, quantity, reason, userId);
-  } else {
-    const guess = guessItem(name);
-    const id = newId();
-    db.prepare('INSERT INTO items (id, home_id, name, category, icon, quantity, unit) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(id, homeId, name, guess.category, guess.icon, quantity, unit);
-    recordHistory(db, { homeId, itemId: id, itemName: name, delta: quantity, unit, after: quantity, reason, userId });
-  }
-  return Number((db.prepare('SELECT last_insert_rowid() AS id').get() as Row).id);
+  if (existing) return adjustItem(db, homeId, existing, quantity, reason, userId).historyId as number;
+  const guess = guessItem(name);
+  const id = newId();
+  db.prepare('INSERT INTO items (id, home_id, name, category, icon, quantity, unit) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(id, homeId, name, guess.category, guess.icon, quantity, unit);
+  return recordHistory(db, { homeId, itemId: id, itemName: name, delta: quantity, unit, after: quantity, reason, userId });
 }
 
 /** Takes back one pantry change (an undo), if the item is still there and it wasn't undone already. */
@@ -204,6 +223,7 @@ export function inventoryRoutes(app: FastifyInstance, db: DatabaseSync): void {
     }
     const q = num(b.quantity);
     if (q != null && q !== item.quantity) adjustItem(db, ctx.homeId, itemId, q - (item.quantity as number), 'edited', ctx.user?.id ?? null);
+    else if (fields.marked_low === 1 || 'lowThreshold' in b) listIfNewlyLow(db, ctx.homeId, item, ctx.user?.id ?? null, req.tokenName);
     return shape(db.prepare('SELECT * FROM items WHERE id = ?').get(itemId) as Row);
   });
 
@@ -213,8 +233,8 @@ export function inventoryRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const delta = num(b.delta);
     if (delta == null) throw new HttpError(400, 'delta is required');
     const reason = str(b.reason, 40) ?? (delta > 0 ? 'restocked' : 'used');
-    const item = shape(adjustItem(db, ctx.homeId, (req.params as { itemId: string }).itemId, delta, reason, ctx.user?.id ?? null));
-    return { ...item, historyId: Number((db.prepare('SELECT last_insert_rowid() AS id').get() as Row).id) };
+    const changed = adjustItem(db, ctx.homeId, (req.params as { itemId: string }).itemId, delta, reason, ctx.user?.id ?? null);
+    return { ...shape(changed), historyId: changed.historyId as number };
   });
 
   // A scanned barcode: the pantry item that already has it, or else what Open Food Facts knows about the product.

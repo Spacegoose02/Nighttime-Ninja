@@ -66,6 +66,17 @@ export function HomeGeneral() {
       </div>
 
       <div className="card stack">
+        <label className="row" style={{ alignItems: 'flex-start' }}>
+          <input type="checkbox" checked={!!home.settings.autoListLow} disabled={!isManager} style={{ width: 22, minHeight: 22 }}
+            onChange={async (e) => { await patch({ autoListLow: e.target.checked }); toast(t('Saved')); }} />
+          <span className="stack" style={{ gap: 2 }}>
+            <strong>{t('Add to the list when running low')}</strong>
+            <span className="small muted">{t('When something in the pantry runs low or runs out, it goes on the main shopping list by itself.')}</span>
+          </span>
+        </label>
+      </div>
+
+      <div className="card stack">
         <h2>{t('Pages')}</h2>
         <p className="small muted" style={{ margin: 0 }}>{t("Hide what this home doesn't use. They come back here any time.")}</p>
         <div className="chips">
