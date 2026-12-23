@@ -42,6 +42,8 @@ declare module 'fastify' {
   interface FastifyRequest {
     user: User | null;
     tokenHomeId: string | null;
+    /** The API token's name ("Claude", "Home Assistant"), to say who made a change. */
+    tokenName: string | null;
     /** Hash of the current session id, for "this device" in the sessions list. */
     sessionHash: string | null;
   }
@@ -130,10 +132,12 @@ function isQuickAccount(db: DatabaseSync, u: User): boolean {
 export function installAuth(app: FastifyInstance, db: DatabaseSync): void {
   app.decorateRequest('user', null);
   app.decorateRequest('tokenHomeId', null);
+  app.decorateRequest('tokenName', null);
   app.decorateRequest('sessionHash', null);
   app.addHook('onRequest', async (req, reply) => {
     req.user = null;
     req.tokenHomeId = null;
+    req.tokenName = null;
     req.sessionHash = null;
     let sessionId: string | null = null;
     const raw = req.cookies[SESSION_COOKIE];
@@ -146,9 +150,10 @@ export function installAuth(app: FastifyInstance, db: DatabaseSync): void {
     if (!sessionId && authz?.startsWith('Bearer ')) {
       const token = authz.slice(7).trim();
       if (token.startsWith('nnk_')) {
-        const t = db.prepare('SELECT id, home_id FROM api_tokens WHERE token_hash = ?').get(sha256(token)) as Row | undefined;
+        const t = db.prepare('SELECT id, home_id, name FROM api_tokens WHERE token_hash = ?').get(sha256(token)) as Row | undefined;
         if (t) {
           req.tokenHomeId = t.home_id as string;
+          req.tokenName = (t.name as string | null) ?? null;
           db.prepare("UPDATE api_tokens SET last_used_at = datetime('now') WHERE id = ?").run(t.id as string);
         }
         return;

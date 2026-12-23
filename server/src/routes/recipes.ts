@@ -383,6 +383,8 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
     const index = stockIndex(db, ctx.homeId);
     const used: { name: string; amount: number; unit: string | null }[] = [];
     const skipped: string[] = [];
+    // In the pantry, but in amounts the recipe's can't be worked out from ("2 cups" against "1 bag"): left alone, and said so.
+    const unmeasured: string[] = [];
     const before = Number((db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM inventory_history').get() as Row).id);
     tx(db, () => {
       db.prepare('INSERT INTO recipe_cooks (home_id, recipe_id, user_id) VALUES (?, ?, ?)').run(ctx.homeId, full.id, ctx.user?.id ?? null);
@@ -391,10 +393,11 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
         const stock = findStock(index, ing.name).stock.filter((s) => s.quantity > 0);
         if (!stock.length) { if (!ing.optional) skipped.push(ing.name); continue; }
         let remaining = ing.quantity == null ? null : ing.quantity * factor;
+        let took = false;
         for (const s of stock) {
           if (remaining == null) {
             // No amount given: use one unit of a counted item, otherwise leave the stock alone.
-            if (!s.unit || s.unit === 'each') { adjustItem(db, ctx.homeId, s.id, -1, `cooked ${full.title}`, ctx.user?.id ?? null); used.push({ name: s.name, amount: 1, unit: s.unit }); }
+            if (!s.unit || s.unit === 'each') { adjustItem(db, ctx.homeId, s.id, -1, `cooked ${full.title}`, ctx.user?.id ?? null); used.push({ name: s.name, amount: 1, unit: s.unit }); took = true; }
             break;
           }
           const inStockUnits = convertFor(remaining, ing.unit, s.unit, ing.name, sizesFor(ing, s));
@@ -402,17 +405,19 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
           const take = Math.min(s.quantity, inStockUnits);
           adjustItem(db, ctx.homeId, s.id, -take, `cooked ${full.title}`, ctx.user?.id ?? null);
           s.quantity -= take;
+          took = true;
           used.push({ name: s.name, amount: Math.round(take * 100) / 100, unit: s.unit });
           remaining -= convertFor(take, s.unit, ing.unit, ing.name, sizesFor(ing, s)) ?? remaining;
           if (remaining <= 1e-9) break;
         }
+        if (!took) unmeasured.push(ing.name);
       }
       const mealId = str((req.body as Row)?.mealPlanId, 60);
       if (mealId) db.prepare("UPDATE meal_plan SET cooked_at = datetime('now') WHERE id = ? AND home_id = ?").run(mealId, ctx.homeId);
     });
     // So the app can offer to put it all back.
     const historyIds = (db.prepare('SELECT id FROM inventory_history WHERE home_id = ? AND id > ?').all(ctx.homeId, before) as Row[]).map((h) => Number(h.id));
-    return { used, skipped, historyIds };
+    return { used, skipped, unmeasured, historyIds };
   });
 
   // The household's own take on a recipe: favorite, 1 to 5 stars, notes ("double the garlic").
@@ -472,7 +477,7 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
       name: i.name, quantity: i.quantity == null ? null : Math.round(i.quantity * factor * 100) / 100, unit: i.unit, note: `for ${full.title}`,
       listId: str(b.listId, 64),
     }, ctx.user?.id ?? null));
-    listAdded(db, ctx.homeId, ctx.user?.id ?? null, added);
+    listAdded(db, ctx.homeId, ctx.user?.id ?? null, added, req.tokenName);
     return { added };
   });
 

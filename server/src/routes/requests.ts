@@ -44,7 +44,7 @@ function decider(db: DatabaseSync, req: Parameters<typeof homeCtx>[1]) {
 export function requestRoutes(app: FastifyInstance, db: DatabaseSync): void {
   // Which home an API token belongs to, so another app can be linked with just the address and a token.
   app.get('/api/token/home', async (req) => {
-    if (!req.tokenHomeId) throw new HttpError(401, 'Use a home API token (Settings → Home → API tokens) as a Bearer token');
+    if (!req.tokenHomeId) throw new HttpError(401, 'Use a home API token (Settings → Connections) as a Bearer token');
     const h = db.prepare('SELECT id, name FROM homes WHERE id = ?').get(req.tokenHomeId) as Row;
     return { homeId: h.id, name: h.name };
   });

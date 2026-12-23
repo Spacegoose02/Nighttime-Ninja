@@ -11,14 +11,14 @@ import { askLocal } from './localai.ts';
 import { recordUsage } from './aiusage.ts';
 
 // Models that take the server-side refusal fallback. Others just run without it.
-const FALLBACK_MODELS = new Set(['claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
+const FALLBACK_MODELS = new Set(['claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-6', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-6', 'claude-sonnet-5-5']);
 
 /** The models an admin can pick in Settings. ANTHROPIC_MODEL can name any other one. */
 export const MODEL_CHOICES = [
-  { id: 'claude-opus-5-5', label: 'Claude Opus 5.5', blurb: 'Best drinks, the default' },
-  { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5', blurb: 'Faster, about half the price' },
+  { id: 'claude-opus-5-6', label: 'Claude Opus 5.6', blurb: 'Best drinks, the default' },
+  { id: 'claude-sonnet-5-6', label: 'Claude Sonnet 5.6', blurb: 'Faster, about half the price' },
   { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5', blurb: 'Quickest and cheapest' },
-  { id: 'claude-fable-5-1', label: 'Claude Fable 5.1', blurb: 'Most capable, priciest' },
+  { id: 'claude-fable-5-2', label: 'Claude Fable 5.2', blurb: 'Most capable, priciest' },
 ];
 
 /** An admin's pick in Settings wins over ANTHROPIC_MODEL. */
@@ -28,8 +28,11 @@ export function mixologistModel(db: DatabaseSync): string | null {
   return getSetting(db, 'mixologistModel') ?? config.anthropic.model;
 }
 
-/** Models that take the newer web tools, which filter search results before they reach Claude. */
-const FILTERED_WEB_MODELS = new Set(['claude-opus-5-5', 'claude-opus-5', 'claude-opus-4-8', 'claude-opus-4-7', 'claude-opus-4-6', 'claude-sonnet-5-5', 'claude-sonnet-5', 'claude-sonnet-4-6']);
+/**
+ * Models that take the newer web tools, which filter search results before they reach Claude: Claude 4.6 and
+ * everything after it, Fable included. Matched by pattern so a model newer than this file still gets them.
+ */
+const FILTERED_WEB_MODELS = /^claude-(fable|mythos)-|^claude-(opus|sonnet|haiku)-([5-9]|\d\d)(-|$)|^claude-(opus|sonnet)-4-([6-9]|\d\d)(-|$)/;
 
 /**
  * Models that accept a forced tool call (tool_choice "tool"). Newer ones (Claude Opus 5.5, Claude Sonnet 5.5,
@@ -53,8 +56,8 @@ export function webTools(db: DatabaseSync): Anthropic.Beta.BetaToolUnion[] {
   const model = mixologistModel(db);
   if (!model || config.localAi || !aiWebAccess(db)) return [];
   const pages = { max_uses: 3, max_content_tokens: 20000, citations: { enabled: true } };
-  return FILTERED_WEB_MODELS.has(model)
-    ? [{ type: 'web_search_20260209', name: 'web_search', max_uses: 3 }, { type: 'web_fetch_20260209', name: 'web_fetch', ...pages }]
+  return FILTERED_WEB_MODELS.test(model)
+    ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: 3 }, { type: 'web_fetch_20260318', name: 'web_fetch', ...pages }]
     : [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3 }, { type: 'web_fetch_20250910', name: 'web_fetch', ...pages }];
 }
 
@@ -128,8 +131,9 @@ export async function ask(db: DatabaseSync, params: Omit<Anthropic.Beta.MessageC
     try {
       return counted(await send(FALLBACK_MODELS.has(model)));
     } catch (err) {
-      // Not every account can use the refusal fallback yet. If Claude turns the request down, try once without it.
-      if (!(err instanceof Anthropic.BadRequestError) || !FALLBACK_MODELS.has(model)) throw err;
+      // Not every account can use the refusal fallback yet. If Claude turns the fallback down, try once without it;
+      // any other bad request would only fail again, so it goes straight to the error below.
+      if (!(err instanceof Anthropic.BadRequestError) || !FALLBACK_MODELS.has(model) || !/fallback/i.test(claudeMessage(err))) throw err;
       console.warn('Mixologist: retrying without the refusal fallback:', claudeMessage(err));
       return counted(await send(false));
     }

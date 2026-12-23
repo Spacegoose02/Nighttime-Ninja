@@ -182,7 +182,7 @@ export function mealPlanRoutes(app: FastifyInstance, db: DatabaseSync): void {
         count++;
       }
     });
-    listAdded(db, ctx.homeId, ctx.user?.id ?? null, added);
+    listAdded(db, ctx.homeId, ctx.user?.id ?? null, added, req.tokenName);
     return { added: count, meals: meals.length };
   });
 

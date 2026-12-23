@@ -17,7 +17,7 @@ If both are set, your own server is used.
 
 ## Using Claude
 
-- `ANTHROPIC_MODEL` picks the default model (`claude-opus-5-5`). Admins can switch models in **Settings → Server → AI helpers**.
+- `ANTHROPIC_MODEL` picks the default model (`claude-opus-5-6`). Admins can switch models in **Settings → Server → AI helpers**.
 - Gordy and Rocco can search the web (up to 3 searches a reply, with sources listed under the answer). Admins can turn that off in the same place.
 - `AI_MESSAGES_PER_HOUR` caps how many AI requests one person can send in an hour (default `30`; `0` turns it off).
 

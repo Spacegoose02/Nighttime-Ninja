@@ -147,3 +147,19 @@ test('list news goes out by itself once the list sits still', async () => {
     assert.deepEqual(got.map((g) => g.path), ['/sam-timer']);
   } finally { Object.assign(listNews, saved); }
 });
+
+test('things an AI assistant puts on the list over MCP are news for everyone in the home', async () => {
+  const { db, call, base, me, addDevice } = await setup();
+  addDevice(me, 'me-mcp');
+  const token = (await call('POST', `${base}/tokens`, { name: 'Claude' })).body.token as string;
+  const app = await buildApp(db, { serveWeb: false });
+  got.length = 0;
+  const res = await app.inject({
+    method: 'POST', url: '/api/mcp', headers: { authorization: `Bearer ${token}` },
+    payload: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'add_to_shopping_list', arguments: { items: ['milk'] } } },
+  });
+  assert.equal(JSON.parse(res.body).result.isError, false);
+  await flushListNews();
+  assert.deepEqual(got.map((g) => g.path), ['/me-mcp']);
+  await app.close();
+});

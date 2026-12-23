@@ -2,12 +2,13 @@
 // can check the pantry, read recipes and the meal plan, and add to the shopping list.
 //
 // It's one endpoint, POST /api/mcp, speaking JSON-RPC over the "streamable HTTP" transport without streaming
-// (every answer is a single JSON reply). Sign in with a home's API token from Settings → Home → API tokens,
+// (every answer is a single JSON reply). Sign in with a home's API token from Settings → Connections,
 // sent as "Authorization: Bearer nnk_…". A token reaches one home, as a member, and can't manage it.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { DatabaseSync } from 'node:sqlite';
 import { parseIngredient } from '../../shared/recipe.ts';
 import { publish } from './live.ts';
+import { listAdded } from './push.ts';
 import type { Row } from './db.ts';
 import { addShoppingItem, mainList } from './routes/shopping.ts';
 import { loadRecipe } from './routes/recipes.ts';
@@ -23,7 +24,7 @@ interface Tool {
   description: string;
   inputSchema: Record<string, unknown>;
   readOnly: boolean;
-  run: (db: DatabaseSync, homeId: string, args: Args) => unknown;
+  run: (db: DatabaseSync, homeId: string, args: Args, by: string | null) => unknown;
 }
 
 const obj = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -56,17 +57,18 @@ export const TOOLS: Tool[] = [
     description: 'Adds items to the Main shopping list. Each item is a short line like "2 lb chicken thighs" or "milk". Items already on the list are merged.',
     inputSchema: obj({ items: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 50 } }, ['items']),
     readOnly: false,
-    run: (db, homeId, a) => {
+    run: (db, homeId, a, by) => {
       const lines = (Array.isArray(a.items) ? a.items : []).map((x) => text(x, 120)).filter(Boolean).slice(0, 50);
       if (!lines.length) throw new HttpError(400, 'Give at least one item');
       const listId = mainList(db, homeId);
       const added = lines.map((line) => {
         const p = parseIngredient(line);
         const row = addShoppingItem(db, homeId, { name: p.name || line, quantity: p.quantity, unit: p.unit, note: p.note, listId }, null);
-        return row.name;
+        return row;
       });
       publish(homeId, { area: 'shopping', by: null });
-      return { added };
+      listAdded(db, homeId, null, added, by ?? 'An AI assistant');
+      return { added: added.map((r) => r.name) };
     },
   },
   {
@@ -114,7 +116,7 @@ type Rpc = { jsonrpc?: string; id?: string | number | null; method?: string; par
 const ok = (id: Rpc['id'], result: unknown) => ({ jsonrpc: '2.0', id, result });
 const fail = (id: Rpc['id'], code: number, message: string) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 
-function handle(db: DatabaseSync, homeId: string, msg: Rpc): object | null {
+function handle(db: DatabaseSync, homeId: string, msg: Rpc, by: string | null): object | null {
   if (!msg || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') return fail(msg?.id, -32600, 'Invalid request');
   // Notifications (no id) get no reply.
   if (msg.id === undefined) return null;
@@ -138,7 +140,7 @@ function handle(db: DatabaseSync, homeId: string, msg: Rpc): object | null {
       const tool = TOOLS.find((t) => t.name === msg.params?.name);
       if (!tool) return fail(msg.id, -32602, `Unknown tool: ${String(msg.params?.name)}`);
       try {
-        const out = tool.run(db, homeId, (msg.params?.arguments ?? {}) as Args);
+        const out = tool.run(db, homeId, (msg.params?.arguments ?? {}) as Args, by);
         return ok(msg.id, { content: [{ type: 'text', text: JSON.stringify(out, null, 1) }], structuredContent: Array.isArray(out) ? { results: out } : out, isError: false });
       } catch (err) {
         // Tool errors go back to the model as a result it can read, not as a protocol error.
@@ -152,7 +154,7 @@ function handle(db: DatabaseSync, homeId: string, msg: Rpc): object | null {
 
 export function mcpRoutes(app: FastifyInstance, db: DatabaseSync): void {
   const homeOf = (req: FastifyRequest): string => {
-    if (!req.tokenHomeId) throw new HttpError(401, 'Use a home API token (Settings → Home → API tokens) as a Bearer token');
+    if (!req.tokenHomeId) throw new HttpError(401, 'Use a home API token (Settings → Connections) as a Bearer token');
     return req.tokenHomeId;
   };
 
@@ -161,10 +163,10 @@ export function mcpRoutes(app: FastifyInstance, db: DatabaseSync): void {
     rateLimit(`mcp:${homeId}`, 600, 3600e3);
     const body = req.body as Rpc | Rpc[];
     if (Array.isArray(body)) {
-      const out = body.slice(0, 50).map((m) => handle(db, homeId, m)).filter(Boolean);
+      const out = body.slice(0, 50).map((m) => handle(db, homeId, m, req.tokenName)).filter(Boolean);
       return out.length ? out : reply.code(202).send();
     }
-    const out = handle(db, homeId, body);
+    const out = handle(db, homeId, body, req.tokenName);
     return out ?? reply.code(202).send();
   });
 
