@@ -465,6 +465,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE api_tokens ADD COLUMN read_only INTEGER NOT NULL DEFAULT 0;
   `,
+  // Put things on the shopping list by themselves when they run low (a home setting, off until a manager turns it on).
+  `
+  ALTER TABLE home_settings ADD COLUMN auto_list_low INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export function openDb(dataDir: string): DatabaseSync {

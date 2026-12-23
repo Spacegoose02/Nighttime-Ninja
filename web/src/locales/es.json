@@ -1,5 +1,6 @@
 {
   "Add": "Añadir",
+  "Add to the list when running low": "Añadir a la lista cuando se esté acabando",
   "Add to {name}": "Añadir a {name}",
   "Add to {name}: “2 lb chicken, milk”": "Añadir a {name}: «1 kg de pollo, leche»",
   "Add what's in your pantry": "Añade lo que hay en tu despensa",
@@ -123,6 +124,7 @@
   "Uses up {items}": "Aprovecha {items}",
   "Usual": "Lo de siempre",
   "Welcome to Nighttime Ninja": "Te damos la bienvenida a Nighttime Ninja",
+  "When something in the pantry runs low or runs out, it goes on the main shopping list by itself.": "Cuando algo de la despensa se está acabando o se acaba, se añade solo a la lista de la compra principal.",
   "Where is your kitchen?": "¿Dónde está tu cocina?",
   "You": "Tú",
   "You have everything": "Tienes de todo",

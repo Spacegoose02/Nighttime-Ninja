@@ -129,7 +129,7 @@ The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and
 | POST | `/api/homes` | Homes | `name` string | [Id](#id) |
 | DELETE | `/api/homes/{homeId}` | Delete home |  |  |
 | GET | `/api/homes/{homeId}` | Get home |  | [Home](#home) |
-| PATCH | `/api/homes/{homeId}` | Update home | `name` string, `zipCode` string, `stores` list of string, `krogerLocationId` string, `hiddenPages` list of string, `currency` string |  |
+| PATCH | `/api/homes/{homeId}` | Update home | `name` string, `zipCode` string, `stores` list of string, `krogerLocationId` string, `hiddenPages` list of string, `currency` string, `autoListLow` boolean |  |
 | PUT | `/api/homes/{homeId}/equipment` | Kitchen tools | **`equipment`** list of string |  |
 | POST | `/api/homes/{homeId}/join-code` | Add join code |  |  |
 | PUT | `/api/homes/{homeId}/labels` | Home managers (and server admins) manage pantry places and category labels |  |  |

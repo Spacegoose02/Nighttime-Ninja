@@ -31,6 +31,7 @@ export const SHAPES: Record<string, Json> = {
     settings: obj({
       zipCode: nullable(str), stores: arr(str), krogerLocationId: nullable(str), locations: arr(str), categories: arr(str),
       equipment: arr(str), hiddenPages: arr(str), currency: str,
+      autoListLow: { type: 'boolean', description: 'Things that run low go on the shopping list by themselves' },
     }),
   }),
   Item: obj({

@@ -121,11 +121,12 @@ export function homeRoutes(app: FastifyInstance, db: DatabaseSync): void {
         equipment: homeTools(db, ctx.homeId),
         hiddenPages: JSON.parse(String((db.prepare('SELECT hidden_pages FROM home_settings WHERE home_id = ?').get(ctx.homeId) as Row | undefined)?.hidden_pages ?? '[]')),
         currency: String((db.prepare('SELECT currency FROM home_settings WHERE home_id = ?').get(ctx.homeId) as Row | undefined)?.currency ?? 'USD'),
+        autoListLow: !!(db.prepare('SELECT auto_list_low FROM home_settings WHERE home_id = ?').get(ctx.homeId) as Row | undefined)?.auto_list_low,
       },
     };
   });
 
-  app.patch('/api/homes/:homeId', { schema: body({ name: text, zipCode: text, stores: list(text, 20), krogerLocationId: text, hiddenPages: list(text, 20), currency: text }) }, async (req) => {
+  app.patch('/api/homes/:homeId', { schema: body({ name: text, zipCode: text, stores: list(text, 20), krogerLocationId: text, hiddenPages: list(text, 20), currency: text, autoListLow: flag }) }, async (req) => {
     const ctx = homeCtx(db, req, 'manager');
     const b = (req.body ?? {}) as Row;
     const name = str(b.name, 80);
@@ -139,6 +140,8 @@ export function homeRoutes(app: FastifyInstance, db: DatabaseSync): void {
       if (!/^[A-Z]{3}$/.test(currency)) throw new HttpError(400, 'Currency should be a 3-letter code such as USD, EUR or GBP');
       db.prepare('UPDATE home_settings SET currency = ? WHERE home_id = ?').run(currency, ctx.homeId);
     }
+    // Running low goes on the shopping list by itself.
+    if (typeof b.autoListLow === 'boolean') db.prepare('UPDATE home_settings SET auto_list_low = ? WHERE home_id = ?').run(b.autoListLow ? 1 : 0, ctx.homeId);
     if (Array.isArray(b.hiddenPages)) {
       const pages = (b.hiddenPages as unknown[]).map(String).filter((p) => HIDEABLE_PAGES.includes(p));
       db.prepare('UPDATE home_settings SET hidden_pages = ? WHERE home_id = ?').run(JSON.stringify([...new Set(pages)]), ctx.homeId);

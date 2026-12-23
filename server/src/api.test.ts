@@ -1186,3 +1186,65 @@ test('cooking says which pantry amounts it could not work out', async () => {
   assert.deepEqual(cooked.unmeasured, ['tortillas']);
   assert.deepEqual(cooked.used.map((u: { name: string }) => u.name), ['Eggs']);
 });
+
+test('with the setting on, things that run low go on the shopping list by themselves, once', async () => {
+  const { call, login } = await setup();
+  const a = await login('Stocker');
+  const { body: home } = await call(a, 'POST', '/api/homes', { name: 'Den' });
+  const b = `/api/homes/${home.id}`;
+  const { body: eggs } = await call(a, 'POST', `${b}/items`, { name: 'Eggs', quantity: 6, lowThreshold: 2 });
+  const { body: milk } = await call(a, 'POST', `${b}/items`, { name: 'Milk', quantity: 1 });
+  const { body: flour } = await call(a, 'POST', `${b}/items`, { name: 'Flour', quantity: 5, unit: 'lb' });
+  const names = async () => ((await call(a, 'GET', `${b}/shopping`)).body as { name: string; note: string | null }[]).map((i) => `${i.name}${i.note ? ` (${i.note})` : ''}`).sort();
+
+  // Off by default.
+  await call(a, 'POST', `${b}/items/${eggs.id}/adjust`, { delta: -5 });
+  assert.deepEqual(await names(), []);
+  await call(a, 'POST', `${b}/items/${eggs.id}/adjust`, { delta: 5 });
+
+  assert.equal((await call(a, 'PATCH', b, { autoListLow: true })).status, 200);
+  assert.equal((await call(a, 'GET', b)).body.settings.autoListLow, true);
+  await call(a, 'POST', `${b}/items/${eggs.id}/adjust`, { delta: -3 });
+  assert.deepEqual(await names(), [], 'still above the warning level');
+  await call(a, 'POST', `${b}/items/${eggs.id}/adjust`, { delta: -2 });
+  await call(a, 'POST', `${b}/items/${eggs.id}/adjust`, { delta: -1 });
+  await call(a, 'PATCH', `${b}/items/${milk.id}`, { quantity: 0 });
+  await call(a, 'PATCH', `${b}/items/${flour.id}`, { markedLow: true });
+  assert.deepEqual(await names(), ['Eggs (running low)', 'Flour (running low)', 'Milk (running low)'], 'each once, and only when it first runs low');
+
+  // Bought and used up again: back on the list, once.
+  const eggLine = ((await call(a, 'GET', `${b}/shopping`)).body as { id: string; name: string }[]).find((i) => i.name === 'Eggs')!;
+  await call(a, 'PATCH', `${b}/shopping/${eggLine.id}`, { checked: true, addToInventory: false });
+  await call(a, 'POST', `${b}/shopping/clear-checked`, {});
+  await call(a, 'POST', `${b}/items/${eggs.id}/adjust`, { delta: 12 });
+  const used = (await call(a, 'POST', `${b}/items/${eggs.id}/adjust`, { delta: -11 })).body;
+  await call(a, 'POST', `${b}/items/${eggs.id}/adjust`, { delta: -1 });
+  assert.deepEqual(await names(), ['Eggs (running low)', 'Flour (running low)', 'Milk (running low)']);
+  // The pantry change can still be undone by its history id.
+  assert.equal((await call(a, 'GET', `${b}/history`)).body.find((h: { id: number }) => h.id === used.historyId).delta, -11);
+});
+
+test('spending compares what things cost per pound at each store', async () => {
+  const { call, login } = await setup();
+  const a = await login('Saver');
+  const { body: home } = await call(a, 'POST', '/api/homes', { name: 'Den' });
+  const b = `/api/homes/${home.id}`;
+  const buy = async (text: string, price: number, store: string) => {
+    const [line] = (await call(a, 'POST', `${b}/shopping`, { text })).body;
+    await call(a, 'PATCH', `${b}/shopping/${line.id}`, { price, store, checked: true, addToInventory: false });
+    await call(a, 'POST', `${b}/shopping/clear-checked`, {});
+  };
+  await buy('3 lb chicken', 8.97, 'Costco');
+  await buy('16 oz chicken', 3.49, 'Kroger');
+  await buy('2 avocados', 2, 'Kroger');
+  const { body } = await call(a, 'GET', `${b}/shopping/spending`);
+  const chicken = body.unitPrices.find((u: { name: string }) => u.name === 'chicken');
+  assert.equal(chicken.unit, 'lb');
+  assert.deepEqual(chicken.stores.map((s: { store: string; perUnit: number }) => [s.store, s.perUnit]), [['Costco', 2.99], ['Kroger', 3.49]]);
+  const avocado = body.unitPrices.find((u: { name: string }) => u.name === 'avocados');
+  assert.deepEqual([avocado.unit, avocado.stores[0].perUnit], ['each', 1]);
+
+  await call(a, 'PATCH', '/api/me', { units: 'metric' });
+  const metric = (await call(a, 'GET', `${b}/shopping/spending`)).body.unitPrices.find((u: { name: string }) => u.name === 'chicken');
+  assert.deepEqual([metric.unit, metric.stores[0].perUnit], ['kg', 6.59]);
+});

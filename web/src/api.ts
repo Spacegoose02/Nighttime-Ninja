@@ -183,7 +183,7 @@ export interface Meal {
 export interface HomeDetail {
   id: string; name: string; role: 'manager' | 'member'; joinCode: string; calendarUrl: string | null;
   members: { id: string; name: string; avatar: string; role: string; joined_at: string; diets: string[]; allergies: string[] }[];
-  settings: { zipCode: string | null; stores: string[]; krogerLocationId: string | null; locations: string[]; categories: string[]; equipment: string[]; hiddenPages?: string[]; currency?: string };
+  settings: { zipCode: string | null; stores: string[]; krogerLocationId: string | null; locations: string[]; categories: string[]; equipment: string[]; hiddenPages?: string[]; currency?: string; autoListLow?: boolean };
 }
 
 /** Reads an image file into a data URL, shrinking big photos so uploads stay small. */
