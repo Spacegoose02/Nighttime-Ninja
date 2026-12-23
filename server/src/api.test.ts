@@ -999,10 +999,75 @@ test('MCP server: an assistant can read the kitchen and add to the list with a h
   assert.deepEqual(recipe.body.result.structuredContent.instructions, ['Whisk.', 'Cook.']);
   await rpc('tools/call', { name: 'add_to_shopping_list', arguments: { items: ['2 lb chicken thighs', 'milk'] } });
   const list = await rpc('tools/call', { name: 'get_shopping_list', arguments: {} });
-  assert.deepEqual(list.body.result.structuredContent.results.map((i: { name: string }) => i.name).sort(), ['chicken thighs', 'milk']);
+  assert.deepEqual(list.body.result.structuredContent.items.map((i: { name: string }) => i.name).sort(), ['chicken thighs', 'milk']);
   const bad = await rpc('tools/call', { name: 'get_recipe', arguments: { id: 'nope' } });
   assert.equal(bad.body.result.isError, true);
   assert.equal((await rpc('nope/nope')).body.error.code, -32601);
+});
+
+test('MCP server: an assistant can keep the pantry, list and plan, and a read-only token only looks', async () => {
+  const { app, login, call } = await setup();
+  const alice = await login('Alice');
+  const { body: home } = await call(alice, 'POST', `/api/homes`, { name: 'Den' });
+  const b = `/api/homes/${home.id}`;
+  await call(alice, 'POST', `${b}/items`, { name: 'Eggs', quantity: 12 });
+  await call(alice, 'POST', `${b}/items`, { name: 'Flour', quantity: 2, unit: 'lb' });
+  const soon = new Date(Date.now() + 86400e3);
+  const ymd = `${soon.getFullYear()}-${String(soon.getMonth() + 1).padStart(2, '0')}-${String(soon.getDate()).padStart(2, '0')}`;
+  await call(alice, 'POST', `${b}/items`, { name: 'Milk', quantity: 1, expiresOn: ymd });
+  const { body: omelette } = await call(alice, 'POST', `${b}/recipes`, { title: 'Omelette', ingredients: [{ name: 'eggs', quantity: 3, unit: null, note: null, optional: false }], instructions: ['Cook.'] });
+  await call(alice, 'POST', `${b}/recipes`, { title: 'Steak', ingredients: [{ name: 'ribeye', quantity: 1, unit: null, note: null, optional: false }], instructions: ['Grill.'] });
+  const { body: tok } = await call(alice, 'POST', `${b}/tokens`, { name: 'Claude' });
+  const { body: ro } = await call(alice, 'POST', `${b}/tokens`, { name: 'Dashboard', readOnly: true });
+  const tool = async (token: string, name: string, args: object = {}) => {
+    const res = await app.inject({ method: 'POST', url: '/api/mcp', headers: { authorization: `Bearer ${token}` }, payload: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } } });
+    // biome-ignore lint/suspicious/noExplicitAny: tool results are checked field by field below
+    return JSON.parse(res.body).result as { isError: boolean; structuredContent: any };
+  };
+
+  const ready = await tool(tok.token, 'what_can_i_make');
+  assert.deepEqual(ready.structuredContent.results.map((r: { title: string }) => r.title), ['Omelette']);
+  const nearly = await tool(tok.token, 'what_can_i_make', { maxMissing: 1 });
+  assert.equal(nearly.structuredContent.results.length, 2);
+  const alerts = await tool(tok.token, 'pantry_alerts', { days: 3 });
+  assert.deepEqual(alerts.structuredContent.expiring.map((i: { name: string }) => i.name), ['Milk']);
+
+  const used = await tool(tok.token, 'update_pantry', { items: [{ name: 'flour', change: -1, unit: 'lb' }, { name: 'Butter', change: 2 }, { name: 'caviar', change: -1 }] });
+  assert.deepEqual(used.structuredContent.changed.map((c: { name: string; quantity: number }) => `${c.name} ${c.quantity}`), ['Flour 1', 'Butter 2']);
+  assert.equal(used.structuredContent.problems.length, 1);
+  await tool(tok.token, 'mark_running_low', { names: ['butter'] });
+  assert.deepEqual((await tool(tok.token, 'list_pantry', { lowOnly: true })).structuredContent.results.map((i: { name: string }) => i.name), ['Butter']);
+
+  await call(alice, 'POST', `${b}/shopping/lists`, { name: 'Costco' });
+  assert.equal((await tool(tok.token, 'add_to_shopping_list', { items: ['ribeye'], list: 'nope' })).isError, true);
+  await tool(tok.token, 'add_to_shopping_list', { items: ['ribeye'], list: 'costco', forRecipe: 'Steak' });
+  const checked = await tool(tok.token, 'check_off_shopping_items', { names: ['Ribeye', 'kale'] });
+  assert.deepEqual([checked.structuredContent.checked, checked.structuredContent.notFound], [['ribeye'], ['kale']]);
+  assert.equal((await tool(tok.token, 'what_can_i_make')).structuredContent.results.length, 2, 'the ribeye went in the pantry');
+
+  const planned = await tool(tok.token, 'plan_meal', { date: ymd, recipeId: omelette.id });
+  const plan = await tool(tok.token, 'get_meal_plan', { start: ymd, days: 1 });
+  assert.equal(plan.structuredContent.results[0].id, planned.structuredContent.id);
+  const cooked = await tool(tok.token, 'cook_recipe', { id: omelette.id, mealPlanId: planned.structuredContent.id });
+  assert.deepEqual(cooked.structuredContent.used, [{ name: 'Eggs', amount: 3, unit: null }]);
+  assert.equal((await tool(tok.token, 'get_meal_plan', { start: ymd, days: 1 })).structuredContent.results[0].cooked, true);
+  const recipe = await tool(tok.token, 'get_recipe', { id: omelette.id });
+  assert.equal(recipe.structuredContent.ingredients[0].pantry, 'have');
+  const imported = await tool(tok.token, 'import_recipe', { text: 'Pancakes\n\nIngredients\n1 cup flour\n1 egg\n\nInstructions\nMix.\nFry.' });
+  assert.equal(imported.isError, false, JSON.stringify(imported));
+  assert.equal((await tool(tok.token, 'search_recipes', { query: 'pancakes' })).structuredContent.results[0].id, imported.structuredContent.saved[0].id);
+
+  // Read-only: only the looking tools are listed, the rest are refused, and so is the REST API's changes.
+  const listed = JSON.parse((await app.inject({ method: 'POST', url: '/api/mcp', headers: { authorization: `Bearer ${ro.token}` }, payload: { jsonrpc: '2.0', id: 1, method: 'tools/list' } })).body);
+  const names = listed.result.tools.map((t: { name: string }) => t.name);
+  assert.ok(names.includes('list_pantry') && !names.includes('add_to_shopping_list') && !names.includes('import_recipe'));
+  assert.equal((await tool(ro.token, 'add_to_shopping_list', { items: ['milk'] })).isError, true);
+  assert.equal((await tool(ro.token, 'list_pantry')).isError, false);
+  const roHeaders = { authorization: `Bearer ${ro.token}` };
+  assert.equal((await app.inject({ method: 'GET', url: `${b}/items`, headers: roHeaders })).statusCode, 200);
+  assert.equal((await app.inject({ method: 'POST', url: `${b}/shopping`, headers: roHeaders, payload: { name: 'milk' } })).statusCode, 403);
+  const tokens = (await call(alice, 'GET', `${b}/tokens`)).body as { name: string; read_only: boolean }[];
+  assert.deepEqual(tokens.map((t) => [t.name, t.read_only]).sort(), [['Claude', false], ['Dashboard', true]]);
 });
 
 test('food waste log, recipe variations and fridge stock-take', async () => {

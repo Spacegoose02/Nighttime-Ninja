@@ -7,7 +7,7 @@
       "name": "MIT",
       "identifier": "MIT"
     },
-    "description": "The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and integrations such as Home Assistant, voice assistants, Den Duty and MCP.\n\n**Signing in.** Send one of these with each request:\n\n- A home API token (starts with `nnk_`) as `Authorization: Bearer nnk_...`. A home manager creates one under **Settings → Connections → Home Assistant, AI assistants and automations**. A token belongs to one home and works on that home's routes (`/api/homes/{homeId}/...`), `/api/mcp` and `/api/token/home`, with a member's rights: it can read and update the home but not manage it.\n- A session, from signing in (`POST /api/auth/...`), as the `nn_session` cookie or as `Authorization: Bearer <session id>`. Sessions act as the person who signed in.\n\n**Requests and errors.** Bodies are JSON. Fields are checked before a route runs; a wrong type gets a `400` with a sentence that names the field, such as `{\"error\": \"quantity should be a number\"}`. Unknown fields are ignored, so newer and older apps keep working. Every error has the shape `{\"error\": \"...\"}`.\n\n**Versions.** This document describes the version in `info.version`. Routes can change between releases, so check the changelog when you upgrade."
+    "description": "The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and integrations such as Home Assistant, voice assistants, Den Duty and MCP.\n\n**Signing in.** Send one of these with each request:\n\n- A home API token (starts with `nnk_`) as `Authorization: Bearer nnk_...`. A home manager creates one under **Settings → Connections → Home Assistant, AI assistants and automations**. A token belongs to one home and works on that home's routes (`/api/homes/{homeId}/...`), `/api/mcp` and `/api/token/home`, with a member's rights: it can read and update the home but not manage it. A token made with **Read only** ticked can only read (GET) and use the MCP tools that look.\n- A session, from signing in (`POST /api/auth/...`), as the `nn_session` cookie or as `Authorization: Bearer <session id>`. Sessions act as the person who signed in.\n\n**Requests and errors.** Bodies are JSON. Fields are checked before a route runs; a wrong type gets a `400` with a sentence that names the field, such as `{\"error\": \"quantity should be a number\"}`. Unknown fields are ignored, so newer and older apps keep working. Every error has the shape `{\"error\": \"...\"}`.\n\n**Versions.** This document describes the version in `info.version`. Routes can change between releases, so check the changelog when you upgrade."
   },
   "servers": [
     {
@@ -53,6 +53,9 @@
     },
     {
       "name": "Import and export"
+    },
+    {
+      "name": "Kroger"
     },
     {
       "name": "Live updates"
@@ -174,6 +177,46 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Success. Most routes answer with JSON."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/admin/backups/{name}/restore": {
+      "post": {
+        "operationId": "postAdminBackupsByNameRestore",
+        "tags": [
+          "Server admin"
+        ],
+        "summary": "Restore (backup)",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success. Most routes answer with JSON."
@@ -2947,7 +2990,7 @@
           "Import and export"
         ],
         "summary": "Pull straight from a running KitchenOwl server",
-        "description": "Pull straight from a running KitchenOwl server. The token is used once and never stored.",
+        "description": "Pull straight from a running KitchenOwl server. The token is used once and never stored. The server is usually on the home network, so this can reach private addresses; that's why it's limited to home managers (not members or API tokens), who could already point Den Duty at the home network.",
         "parameters": [
           {
             "name": "homeId",
@@ -3497,6 +3540,217 @@
                   "object",
                   "null"
                 ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. Most routes answer with JSON."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/homes/{homeId}/kroger": {
+      "delete": {
+        "operationId": "deleteHomesByHomeIdKroger",
+        "tags": [
+          "Kroger"
+        ],
+        "summary": "Forgets the Kroger sign-in",
+        "description": "Forgets the Kroger sign-in. Whatever is already in the Kroger cart stays there.",
+        "parameters": [
+          {
+            "name": "homeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Most routes answer with JSON."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getHomesByHomeIdKroger",
+        "tags": [
+          "Kroger"
+        ],
+        "summary": "List kroger",
+        "parameters": [
+          {
+            "name": "homeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Most routes answer with JSON."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/homes/{homeId}/kroger/cart": {
+      "post": {
+        "operationId": "postHomesByHomeIdKrogerCart",
+        "tags": [
+          "Kroger"
+        ],
+        "summary": "Puts the checked products in the Kroger cart",
+        "parameters": [
+          {
+            "name": "homeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "modality": {
+                    "type": "string",
+                    "enum": [
+                      "PICKUP",
+                      "DELIVERY"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "upc": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "quantity": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "upc"
+                      ]
+                    },
+                    "maxItems": 50
+                  }
+                },
+                "required": [
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. Most routes answer with JSON."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/homes/{homeId}/kroger/connect": {
+      "get": {
+        "operationId": "getHomesByHomeIdKrogerConnect",
+        "tags": [
+          "Kroger"
+        ],
+        "summary": "Sends a home manager to Kroger to sign in and say yes",
+        "description": "Sends a home manager to Kroger to sign in and say yes. Opened as a page, not with fetch.",
+        "parameters": [
+          {
+            "name": "homeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Most routes answer with JSON."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/homes/{homeId}/kroger/match": {
+      "post": {
+        "operationId": "postHomesByHomeIdKrogerMatch",
+        "tags": [
+          "Kroger"
+        ],
+        "summary": "Matches each item still to buy on a list to a product at the home's Kroger store, for people to check first",
+        "parameters": [
+          {
+            "name": "homeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "listId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
               }
             }
           }
@@ -4781,6 +5035,66 @@
         }
       }
     },
+    "/api/homes/{homeId}/recipes/{id}/swap": {
+      "post": {
+        "operationId": "postHomesByHomeIdRecipesByIdSwap",
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Ingredient swaps beyond the built-in table",
+        "description": "Ingredient swaps beyond the built-in table: Gordy suggests what to use instead, from what's in stock where he can.",
+        "parameters": [
+          {
+            "name": "homeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "ingredient": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "ingredient"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. Most routes answer with JSON."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/homes/{homeId}/recipes/{id}/to-shopping": {
       "post": {
         "operationId": "postHomesByHomeIdRecipesByIdToShopping",
@@ -5074,6 +5388,58 @@
         }
       }
     },
+    "/api/homes/{homeId}/recipes/restore": {
+      "post": {
+        "operationId": "postHomesByHomeIdRecipesRestore",
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Undo for a delete",
+        "description": "Undo for a delete: puts the recipe back exactly as it was (same link, photo, ratings, cook history and meal plan spots).",
+        "parameters": [
+          {
+            "name": "homeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "undo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "undo"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success. Most routes answer with JSON."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/homes/{homeId}/sample-data": {
       "post": {
         "operationId": "postHomesByHomeIdSampleData",
@@ -5146,7 +5512,7 @@
           "Shopping"
         ],
         "summary": "Accepts either structured fields or a quick-add line like \"2 lb chicken thighs\"",
-        "description": "Accepts either structured fields or a quick-add line like \"2 lb chicken thighs\". Accepts either structured fields or a quick-add line like \"2 lb chicken thighs\". listId picks the list (Main if left out).",
+        "description": "Accepts either structured fields or a quick-add line like \"2 lb chicken thighs\". listId picks the list (Main if left out).",
         "parameters": [
           {
             "name": "homeId",
@@ -6475,6 +6841,23 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Success. Most routes answer with JSON."
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/kroger/callback": {
+      "get": {
+        "operationId": "getKrogerCallback",
+        "tags": [
+          "Kroger"
+        ],
+        "summary": "Callback",
         "responses": {
           "200": {
             "description": "Success. Most routes answer with JSON."

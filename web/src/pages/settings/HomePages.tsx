@@ -126,7 +126,7 @@ export function HomeConnections() {
   const { base, toast } = useApp();
   const { home, reload, patch, isManager } = useHome();
   const [stores] = useLoad<{ stores: { id: string; name: string }[]; krogerApi: boolean }>('/api/stores');
-  const [tokens, reloadTokens] = useLoad<{ id: string; name: string; last_used_at: string | null }[]>(isManager ? `${base}/tokens` : null, [isManager]);
+  const [tokens, reloadTokens] = useLoad<{ id: string; name: string; read_only: boolean; last_used_at: string | null }[]>(isManager ? `${base}/tokens` : null, [isManager]);
   const [newToken, setNewToken] = useState<string | null>(null);
   const [zip, setZip] = useState('');
   const [locations, setLocations] = useState<{ id: string; name: string; address: string }[] | null>(null);
@@ -189,17 +189,22 @@ export function HomeConnections() {
           <form className="row" onSubmit={async (e) => {
             e.preventDefault();
             const el = e.currentTarget.elements.namedItem('tn') as HTMLInputElement;
-            setNewToken((await api<{ token: string }>(`${base}/tokens`, { body: { name: el.value } })).token);
+            const ro = e.currentTarget.elements.namedItem('ro') as HTMLInputElement;
+            setNewToken((await api<{ token: string }>(`${base}/tokens`, { body: { name: el.value, readOnly: ro.checked } })).token);
             el.value = '';
+            ro.checked = false;
             await reloadTokens();
           }}>
             <input name="tn" placeholder="Token name, e.g. Home Assistant" aria-label="Token name" style={{ flex: 1 }} required />
+            <label className="row small" title="It can look at the pantry, recipes, plan and lists, but can't change anything">
+              <input type="checkbox" name="ro" style={{ width: 20, minHeight: 20 }} /> Read only
+            </label>
             <button>Create token</button>
           </form>
           {newToken && <div className="card" style={{ background: 'var(--surface-2)' }}><strong>Copy this now, it won't be shown again:</strong><br /><code style={{ wordBreak: 'break-all' }}>{newToken}</code></div>}
           {tokens?.map((tk) => (
             <div key={tk.id} className="row">
-              <span style={{ flex: 1 }}>{tk.name} <span className="small muted">{tk.last_used_at ? `last used ${tk.last_used_at}` : 'never used'}</span></span>
+              <span style={{ flex: 1 }}>{tk.name}{tk.read_only && <span className="small muted"> (read only)</span>} <span className="small muted">{tk.last_used_at ? `last used ${tk.last_used_at}` : 'never used'}</span></span>
               <button className="ghost danger" onClick={async () => { await api(`${base}/tokens/${tk.id}`, { method: 'DELETE' }); await reloadTokens(); }}>Revoke</button>
             </div>
           ))}

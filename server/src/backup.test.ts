@@ -94,15 +94,16 @@ test('restoring brings an older backup up to date and refuses bad files', async 
   const db = openDb(dir);
   const old = makeBackup(db, dir, 'manual');
   const latest = Number((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version);
-  // Make the backup look older: undo the last two migrations (item sizes, then the Kroger cart tables).
+  // Make the backup look older: undo the last three migrations (read-only tokens, the Kroger cart tables, then item sizes).
   const raw = new DatabaseSync(path.join(dir, 'backups', old.name));
-  raw.exec(`DROP TABLE kroger_picks; DROP TABLE kroger_links;
-    ALTER TABLE items DROP COLUMN size_quantity; ALTER TABLE items DROP COLUMN size_unit; PRAGMA user_version = ${latest - 2}`);
+  raw.exec(`ALTER TABLE api_tokens DROP COLUMN read_only; DROP TABLE kroger_picks; DROP TABLE kroger_links;
+    ALTER TABLE items DROP COLUMN size_quantity; ALTER TABLE items DROP COLUMN size_unit; PRAGMA user_version = ${latest - 3}`);
   raw.close();
   await restoreBackup(db, dir, old.name);
   assert.equal(Number((db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version), latest);
   assert.ok(db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === 'size_unit'));
   assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'kroger_links'").get());
+  assert.ok(db.prepare('PRAGMA table_info(api_tokens)').all().some((c) => c.name === 'read_only'));
 
   // A backup from a newer release, a damaged file, and a name the server didn't list are all refused untouched.
   const newer = makeBackup(db, dir, 'manual');

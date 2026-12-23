@@ -267,12 +267,20 @@ function recipeText(db: DatabaseSync, homeId: string, b: Row): string {
 
 const BOOK_LIMIT = 40;
 
-/** Gordy's search_recipes tool: only ever this home's recipes. */
-export function searchBook(db: DatabaseSync, homeId: string, input: Row): string {
+export interface BookMatch {
+  id: string; title: string; tags: string[]; minutes: number | null; favorite: boolean; rating: number | null;
+  /** Ingredients (not optional ones) that are out or running low. */
+  missing: string[];
+}
+
+/**
+ * This home's recipes matching words in the title, tags, collections, description or ingredients, best match
+ * first, each with what's missing from the pantry. An empty query matches everything. Gordy and MCP both use it.
+ */
+export function findRecipes(db: DatabaseSync, homeId: string, input: { query?: unknown; favoritesOnly?: unknown }): { total: number; matches: BookMatch[] } {
   const query = str(input.query, 100)?.toLowerCase() ?? '';
   const rows = db.prepare(`SELECT * FROM recipes WHERE home_id = ?${input.favoritesOnly ? ' AND favorite = 1' : ''}
     ORDER BY favorite DESC, title COLLATE NOCASE`).all(homeId) as Row[];
-  if (!rows.length) return input.favoritesOnly ? 'No favorites in the recipe book yet.' : 'The recipe book is empty.';
   const words = query.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
   const ingredientsOf = db.prepare('SELECT name FROM recipe_ingredients WHERE recipe_id = ?');
   const scored = rows.map((r) => {
@@ -284,22 +292,32 @@ export function searchBook(db: DatabaseSync, homeId: string, input: Row): string
     for (const w of words) score += title.includes(w) ? 3 : meta.includes(w) ? 2 : ingredients.includes(w) ? 1 : 0;
     return { r, score };
   }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score);
-  if (!scored.length) return `Nothing in the recipe book matches "${query}". The book has ${rows.length} recipe${rows.length === 1 ? '' : 's'}; search with an empty query to see them all.`;
   const index = stockIndex(db, homeId);
-  const lines = scored.slice(0, BOOK_LIMIT).map(({ r }) => {
+  const matches = scored.map(({ r }) => {
     const full = loadRecipe(db, r);
-    const missing = checkIngredients(index, full.ingredients).filter((i) => !i.optional && (i.availability === 'missing' || i.availability === 'low')).length;
+    const missing = checkIngredients(index, full.ingredients).filter((i) => !i.optional && (i.availability === 'missing' || i.availability === 'low')).map((i) => i.name);
     const total = (full.prepMinutes ?? 0) + (full.cookMinutes ?? 0);
-    return `- ${full.title} (id: ${full.id})${[
-      full.tags.length ? ` · ${full.tags.join(', ')}` : '',
-      total ? ` · ${total} min` : '',
-      r.favorite ? ' · favorite' : '',
-      r.rating ? ` · ${r.rating}/5` : '',
-      missing ? ` · missing ${missing} ingredient${missing === 1 ? '' : 's'}` : ' · everything in stock',
-    ].join('')}`;
+    return { id: full.id, title: full.title, tags: full.tags, minutes: total || null, favorite: !!r.favorite, rating: (r.rating as number | null) ?? null, missing };
   });
-  const more = scored.length > BOOK_LIMIT ? `\n(${scored.length - BOOK_LIMIT} more; narrow the search to see them.)` : '';
-  return `${scored.length} recipe${scored.length === 1 ? '' : 's'} in the book${words.length ? ` matching "${query}"` : ''}:\n${lines.join('\n')}${more}`;
+  return { total: rows.length, matches };
+}
+
+/** Gordy's search_recipes tool: only ever this home's recipes. */
+export function searchBook(db: DatabaseSync, homeId: string, input: Row): string {
+  const query = str(input.query, 100)?.toLowerCase() ?? '';
+  const { total, matches } = findRecipes(db, homeId, input);
+  if (!total) return input.favoritesOnly ? 'No favorites in the recipe book yet.' : 'The recipe book is empty.';
+  const words = query.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
+  if (!matches.length) return `Nothing in the recipe book matches "${query}". The book has ${total} recipe${total === 1 ? '' : 's'}; search with an empty query to see them all.`;
+  const lines = matches.slice(0, BOOK_LIMIT).map((m) => `- ${m.title} (id: ${m.id})${[
+    m.tags.length ? ` · ${m.tags.join(', ')}` : '',
+    m.minutes ? ` · ${m.minutes} min` : '',
+    m.favorite ? ' · favorite' : '',
+    m.rating ? ` · ${m.rating}/5` : '',
+    m.missing.length ? ` · missing ${m.missing.length} ingredient${m.missing.length === 1 ? '' : 's'}` : ' · everything in stock',
+  ].join('')}`);
+  const more = matches.length > BOOK_LIMIT ? `\n(${matches.length - BOOK_LIMIT} more; narrow the search to see them.)` : '';
+  return `${matches.length} recipe${matches.length === 1 ? '' : 's'} in the book${words.length ? ` matching "${query}"` : ''}:\n${lines.join('\n')}${more}`;
 }
 
 /** Gordy's read_recipe tool: one of this home's recipes by id or title, never another home's. */
