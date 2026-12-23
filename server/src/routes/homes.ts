@@ -235,15 +235,17 @@ export function homeRoutes(app: FastifyInstance, db: DatabaseSync): void {
   // API tokens for Home Assistant and other automations.
   app.get('/api/homes/:homeId/tokens', async (req) => {
     const ctx = homeCtx(db, req, 'manager');
-    return db.prepare('SELECT id, name, last_used_at, created_at FROM api_tokens WHERE home_id = ? ORDER BY created_at DESC').all(ctx.homeId);
+    const rows = db.prepare('SELECT id, name, read_only, last_used_at, created_at FROM api_tokens WHERE home_id = ? ORDER BY created_at DESC').all(ctx.homeId) as Row[];
+    return rows.map((r) => ({ ...r, read_only: !!r.read_only }));
   });
 
   app.post('/api/homes/:homeId/tokens', async (req) => {
     const ctx = homeCtx(db, req, 'manager');
     const name = requireStr((req.body as Row)?.name, 'Token name', 60);
     const token = `nnk_${randomToken(30)}`;
-    db.prepare('INSERT INTO api_tokens (id, home_id, name, token_hash, created_by) VALUES (?, ?, ?, ?, ?)')
-      .run(newId(), ctx.homeId, name, sha256(token), ctx.user?.id ?? null);
+    const readOnly = (req.body as Row)?.readOnly === true;
+    db.prepare('INSERT INTO api_tokens (id, home_id, name, token_hash, created_by, read_only) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(newId(), ctx.homeId, name, sha256(token), ctx.user?.id ?? null, readOnly ? 1 : 0);
     // The plain token is shown exactly once.
     return { token };
   });

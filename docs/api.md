@@ -7,7 +7,7 @@ nav_order: 8.5
 
 # API reference
 
-Every route the server has (180 of them, as of version 0.27.0), with the fields each one takes. Field names in **bold** are required.
+Every route the server has (189 of them, as of version 0.27.0), with the fields each one takes. Field names in **bold** are required.
 
 - **On your own server**, open `/api/docs` (for example `http://YOUR_SERVER:8080/api/docs`) for a searchable version of this page that always matches the version you run.
 - **For code generators, Postman or Insomnia**, import [openapi.json](openapi.json) (OpenAPI 3.1), or `/api/openapi.json` from your server.
@@ -16,7 +16,7 @@ The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and
 
 **Signing in.** Send one of these with each request:
 
-- A home API token (starts with `nnk_`) as `Authorization: Bearer nnk_...`. A home manager creates one under **Settings → Connections → Home Assistant, AI assistants and automations**. A token belongs to one home and works on that home's routes (`/api/homes/{homeId}/...`), `/api/mcp` and `/api/token/home`, with a member's rights: it can read and update the home but not manage it.
+- A home API token (starts with `nnk_`) as `Authorization: Bearer nnk_...`. A home manager creates one under **Settings → Connections → Home Assistant, AI assistants and automations**. A token belongs to one home and works on that home's routes (`/api/homes/{homeId}/...`), `/api/mcp` and `/api/token/home`, with a member's rights: it can read and update the home but not manage it. A token made with **Read only** ticked can only read (GET) and use the MCP tools that look.
 - A session, from signing in (`POST /api/auth/...`), as the `nn_session` cookie or as `Authorization: Bearer <session id>`. Sessions act as the person who signed in.
 
 **Requests and errors.** Bodies are JSON. Fields are checked before a route runs; a wrong type gets a `400` with a sentence that names the field, such as `{"error": "quantity should be a number"}`. Unknown fields are ignored, so newer and older apps keep working. Every error has the shape `{"error": "..."}`.
@@ -35,6 +35,7 @@ The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and
 - [Home Assistant](#home-assistant)
 - [Homes](#homes)
 - [Import and export](#import-and-export)
+- [Kroger](#kroger)
 - [Live updates](#live-updates)
 - [MCP](#mcp)
 - [Meal plan](#meal-plan)
@@ -152,6 +153,17 @@ The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and
 | POST | `/api/homes/{homeId}/import/kitchenowl/file` | Upload the JSON from KitchenOwl's household export |  |
 | POST | `/api/homes/{homeId}/import/kitchenowl/server` | Pull straight from a running KitchenOwl server |  |
 
+## Kroger
+
+| Method | Path | What it does | Body fields |
+| --- | --- | --- | --- |
+| DELETE | `/api/homes/{homeId}/kroger` | Forgets the Kroger sign-in |  |
+| GET | `/api/homes/{homeId}/kroger` | List kroger |  |
+| POST | `/api/homes/{homeId}/kroger/cart` | Puts the checked products in the Kroger cart | `modality` `PICKUP` / `DELIVERY`, **`items`** list of object |
+| GET | `/api/homes/{homeId}/kroger/connect` | Sends a home manager to Kroger to sign in and say yes |  |
+| POST | `/api/homes/{homeId}/kroger/match` | Matches each item still to buy on a list to a product at the home's Kroger store, for people to check first | `listId` string |
+| GET | `/api/kroger/callback` | Callback |  |
+
 ## Live updates
 
 | Method | Path | What it does | Body fields |
@@ -229,12 +241,14 @@ The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and
 | PATCH | `/api/homes/{homeId}/recipes/{id}/meta` | The household's own take on a recipe | `favorite` boolean, `rating` number, `notes` string, `collections` list of string, `image` string |
 | POST | `/api/homes/{homeId}/recipes/{id}/nutrition` | Nutrition per serving |  |
 | POST | `/api/homes/{homeId}/recipes/{id}/share` | Share (recipe) |  |
+| POST | `/api/homes/{homeId}/recipes/{id}/swap` | Ingredient swaps beyond the built-in table | **`ingredient`** string |
 | POST | `/api/homes/{homeId}/recipes/{id}/to-shopping` | To shopping (recipe) |  |
 | POST | `/api/homes/{homeId}/recipes/{id}/variation` | "Make it my way" |  |
 | POST | `/api/homes/{homeId}/recipes/copy/{slug}` | Copy recipe |  |
 | POST | `/api/homes/{homeId}/recipes/from-photo` | "Snap a recipe" | **`images`** list of string |
 | POST | `/api/homes/{homeId}/recipes/from-video` | A recipe from a cooking video | **`url`** string |
 | POST | `/api/homes/{homeId}/recipes/import` | Parse without saving (preview), or save when save=true |  |
+| POST | `/api/homes/{homeId}/recipes/restore` | Undo for a delete | **`undo`** string |
 | GET | `/api/public/recipes` | Public, no sign-in needed |  |
 | GET | `/api/public/recipes/{slug}` | Get recipe |  |
 
@@ -260,6 +274,7 @@ The HTTP API behind the Nighttime Ninja web app, its phone and desktop apps, and
 | GET | `/api/admin/backups` | Backups |  |
 | POST | `/api/admin/backups` | Backups (admin) |  |
 | GET | `/api/admin/backups/{name}` | Get backup |  |
+| POST | `/api/admin/backups/{name}/restore` | Restore (backup) |  |
 | GET | `/api/admin/mixologist` | Mixologist |  |
 | PATCH | `/api/admin/mixologist` | Update mixologist |  |
 | GET | `/api/admin/overview` | Server administration |  |

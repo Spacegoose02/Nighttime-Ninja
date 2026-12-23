@@ -199,7 +199,7 @@ function readiness(checked: ReturnType<typeof checkIngredients>) {
   return { status, missing };
 }
 
-async function fetchPage(url: string): Promise<string> {
+export async function fetchPage(url: string): Promise<string> {
   let u: URL;
   try { u = new URL(url); } catch { throw new HttpError(400, 'That is not a valid link'); }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new HttpError(400, 'Only http and https links can be imported');
@@ -223,6 +223,59 @@ function insertRow(db: DatabaseSync, table: string, row: Row): void {
   const cols = Object.keys(row);
   db.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
     .run(...cols.map((c) => row[c] as string | number | null));
+}
+
+/**
+ * "I cooked this": takes the recipe's ingredients out of the pantry (scaled to servings), and marks the planned meal
+ * cooked. Says what wasn't in the pantry, and what it couldn't measure. Shared by the app and AI assistants (MCP).
+ */
+export function cookRecipe(
+  db: DatabaseSync, homeId: string, recipeId: string,
+  opts: { servings?: number | null; mealPlanId?: string | null; userId: string | null },
+): { used: { name: string; amount: number; unit: string | null }[]; skipped: string[]; unmeasured: string[]; historyIds: number[] } {
+  const row = db.prepare('SELECT * FROM recipes WHERE id = ? AND home_id = ?').get(recipeId, homeId) as Row | undefined;
+  if (!row) throw new HttpError(404, 'Recipe not found');
+  const full = loadRecipe(db, row);
+  const servings = opts.servings ?? null;
+  const factor = servings && full.servings ? servings / full.servings : 1;
+  const index = stockIndex(db, homeId);
+  const used: { name: string; amount: number; unit: string | null }[] = [];
+  const skipped: string[] = [];
+  // In the pantry, but in amounts the recipe's can't be worked out from ("2 cups" against "1 bag"): left alone, and said so.
+  const unmeasured: string[] = [];
+  const before = Number((db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM inventory_history').get() as Row).id);
+  tx(db, () => {
+    db.prepare('INSERT INTO recipe_cooks (home_id, recipe_id, user_id) VALUES (?, ?, ?)').run(homeId, full.id, opts.userId);
+    for (const ing of full.ingredients) {
+      if (ALWAYS_HAVE.has(ing.name.toLowerCase())) continue;
+      const stock = findStock(index, ing.name).stock.filter((s) => s.quantity > 0);
+      if (!stock.length) { if (!ing.optional) skipped.push(ing.name); continue; }
+      let remaining = ing.quantity == null ? null : ing.quantity * factor;
+      let took = false;
+      for (const s of stock) {
+        if (remaining == null) {
+          // No amount given: use one unit of a counted item, otherwise leave the stock alone.
+          if (!s.unit || s.unit === 'each') { adjustItem(db, homeId, s.id, -1, `cooked ${full.title}`, opts.userId); used.push({ name: s.name, amount: 1, unit: s.unit }); took = true; }
+          break;
+        }
+        const inStockUnits = convertFor(remaining, ing.unit, s.unit, ing.name, sizesFor(ing, s));
+        if (inStockUnits == null) continue;
+        const take = Math.min(s.quantity, inStockUnits);
+        adjustItem(db, homeId, s.id, -take, `cooked ${full.title}`, opts.userId);
+        s.quantity -= take;
+        took = true;
+        used.push({ name: s.name, amount: Math.round(take * 100) / 100, unit: s.unit });
+        remaining -= convertFor(take, s.unit, ing.unit, ing.name, sizesFor(ing, s)) ?? remaining;
+        if (remaining <= 1e-9) break;
+      }
+      if (!took) unmeasured.push(ing.name);
+    }
+    const mealId = opts.mealPlanId ?? null;
+    if (mealId) db.prepare("UPDATE meal_plan SET cooked_at = datetime('now') WHERE id = ? AND home_id = ?").run(mealId, homeId);
+  });
+  // So the app can offer to put it all back.
+  const historyIds = (db.prepare('SELECT id FROM inventory_history WHERE home_id = ? AND id > ?').all(homeId, before) as Row[]).map((h) => Number(h.id));
+  return { used, skipped, unmeasured, historyIds };
 }
 
 export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
@@ -375,49 +428,8 @@ export function recipeRoutes(app: FastifyInstance, db: DatabaseSync): void {
 
   app.post('/api/homes/:homeId/recipes/:id/cook', async (req) => {
     const ctx = homeCtx(db, req);
-    const row = db.prepare('SELECT * FROM recipes WHERE id = ? AND home_id = ?').get((req.params as { id: string }).id, ctx.homeId) as Row | undefined;
-    if (!row) throw new HttpError(404, 'Recipe not found');
-    const full = loadRecipe(db, row);
-    const servings = num((req.body as Row)?.servings);
-    const factor = servings && full.servings ? servings / full.servings : 1;
-    const index = stockIndex(db, ctx.homeId);
-    const used: { name: string; amount: number; unit: string | null }[] = [];
-    const skipped: string[] = [];
-    // In the pantry, but in amounts the recipe's can't be worked out from ("2 cups" against "1 bag"): left alone, and said so.
-    const unmeasured: string[] = [];
-    const before = Number((db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM inventory_history').get() as Row).id);
-    tx(db, () => {
-      db.prepare('INSERT INTO recipe_cooks (home_id, recipe_id, user_id) VALUES (?, ?, ?)').run(ctx.homeId, full.id, ctx.user?.id ?? null);
-      for (const ing of full.ingredients) {
-        if (ALWAYS_HAVE.has(ing.name.toLowerCase())) continue;
-        const stock = findStock(index, ing.name).stock.filter((s) => s.quantity > 0);
-        if (!stock.length) { if (!ing.optional) skipped.push(ing.name); continue; }
-        let remaining = ing.quantity == null ? null : ing.quantity * factor;
-        let took = false;
-        for (const s of stock) {
-          if (remaining == null) {
-            // No amount given: use one unit of a counted item, otherwise leave the stock alone.
-            if (!s.unit || s.unit === 'each') { adjustItem(db, ctx.homeId, s.id, -1, `cooked ${full.title}`, ctx.user?.id ?? null); used.push({ name: s.name, amount: 1, unit: s.unit }); took = true; }
-            break;
-          }
-          const inStockUnits = convertFor(remaining, ing.unit, s.unit, ing.name, sizesFor(ing, s));
-          if (inStockUnits == null) continue;
-          const take = Math.min(s.quantity, inStockUnits);
-          adjustItem(db, ctx.homeId, s.id, -take, `cooked ${full.title}`, ctx.user?.id ?? null);
-          s.quantity -= take;
-          took = true;
-          used.push({ name: s.name, amount: Math.round(take * 100) / 100, unit: s.unit });
-          remaining -= convertFor(take, s.unit, ing.unit, ing.name, sizesFor(ing, s)) ?? remaining;
-          if (remaining <= 1e-9) break;
-        }
-        if (!took) unmeasured.push(ing.name);
-      }
-      const mealId = str((req.body as Row)?.mealPlanId, 60);
-      if (mealId) db.prepare("UPDATE meal_plan SET cooked_at = datetime('now') WHERE id = ? AND home_id = ?").run(mealId, ctx.homeId);
-    });
-    // So the app can offer to put it all back.
-    const historyIds = (db.prepare('SELECT id FROM inventory_history WHERE home_id = ? AND id > ?').all(ctx.homeId, before) as Row[]).map((h) => Number(h.id));
-    return { used, skipped, unmeasured, historyIds };
+    const b = (req.body ?? {}) as Row;
+    return cookRecipe(db, ctx.homeId, (req.params as { id: string }).id, { servings: num(b.servings), mealPlanId: str(b.mealPlanId, 60), userId: ctx.user?.id ?? null });
   });
 
   // The household's own take on a recipe: favorite, 1 to 5 stars, notes ("double the garlic").

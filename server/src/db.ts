@@ -461,6 +461,10 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (home_id, name_key)
   );
   `,
+  // Read-only API tokens: an AI assistant or dashboard that can look but not change anything.
+  `
+  ALTER TABLE api_tokens ADD COLUMN read_only INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export function openDb(dataDir: string): DatabaseSync {

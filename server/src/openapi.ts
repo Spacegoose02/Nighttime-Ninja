@@ -239,7 +239,7 @@ export function buildOpenApi(routes: CollectedRoute[], version: string): Json {
         '',
         '**Signing in.** Send one of these with each request:',
         '',
-        '- A home API token (starts with `nnk_`) as `Authorization: Bearer nnk_...`. A home manager creates one under **Settings → Connections → Home Assistant, AI assistants and automations**. A token belongs to one home and works on that home\'s routes (`/api/homes/{homeId}/...`), `/api/mcp` and `/api/token/home`, with a member\'s rights: it can read and update the home but not manage it.',
+        '- A home API token (starts with `nnk_`) as `Authorization: Bearer nnk_...`. A home manager creates one under **Settings → Connections → Home Assistant, AI assistants and automations**. A token belongs to one home and works on that home\'s routes (`/api/homes/{homeId}/...`), `/api/mcp` and `/api/token/home`, with a member\'s rights: it can read and update the home but not manage it. A token made with **Read only** ticked can only read (GET) and use the MCP tools that look.',
         '- A session, from signing in (`POST /api/auth/...`), as the `nn_session` cookie or as `Authorization: Bearer <session id>`. Sessions act as the person who signed in.',
         '',
         '**Requests and errors.** Bodies are JSON. Fields are checked before a route runs; a wrong type gets a `400` with a sentence that names the field, such as `{"error": "quantity should be a number"}`. Unknown fields are ignored, so newer and older apps keep working. Every error has the shape `{"error": "..."}`.',
