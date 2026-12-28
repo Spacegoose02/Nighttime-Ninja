@@ -2,6 +2,12 @@
 
 Every release, newest first. The full notes for each one are on its [GitHub release page](https://github.com/Spacegoose02/Nighttime-Ninja/releases).
 
+## [0.28.1](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.28.1) - 2026-12-28
+
+A right-click menu for the Windows app.
+
+- **Right-click works in the Windows app:** cut, copy, paste and select all, spelling fixes in text boxes, and Copy link on links.
+
 ## [0.28.0](https://github.com/Spacegoose02/Nighttime-Ninja/releases/tag/v0.28.0) - 2026-12-23
 
 Much more for AI assistants over MCP, read-only API tokens, adding things to the list when they run low, price per unit, and six bug fixes.
