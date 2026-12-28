@@ -1,5 +1,5 @@
 // Windows/macOS/Linux desktop wrapper. It shows the launcher (pick your server), then opens your server's web app.
-const { app, BrowserWindow, Menu, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, session, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -69,6 +69,12 @@ function createWindow() {
     }
   });
 
+  // Electron shows no right-click menu on its own, so add the usual one: cut, copy and paste, plus copying a link.
+  win.webContents.on('context-menu', (_event, params) => {
+    const menu = contextMenuFor(params, win.webContents);
+    if (menu.length) Menu.buildFromTemplate(menu).popup({ window: win });
+  });
+
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {
       label: 'Nighttime Ninja',
@@ -87,6 +93,32 @@ function createWindow() {
   ]));
 
   void win.loadFile(LAUNCHER);
+}
+
+/** The right-click menu for what was clicked: spelling fixes and cut/copy/paste in a text box, copy for selected text, and copy for a link. */
+function contextMenuFor(params, contents) {
+  const { editFlags, isEditable, selectionText, linkURL, dictionarySuggestions = [], misspelledWord } = params;
+  const items = [];
+  if (isEditable && misspelledWord) {
+    for (const word of dictionarySuggestions.slice(0, 5)) items.push({ label: word, click: () => contents.replaceMisspelling(word) });
+    if (items.length) items.push({ type: 'separator' });
+  }
+  if (isEditable) {
+    items.push(
+      { role: 'cut', enabled: editFlags.canCut },
+      { role: 'copy', enabled: editFlags.canCopy },
+      { role: 'paste', enabled: editFlags.canPaste },
+      { type: 'separator' },
+      { role: 'selectAll', enabled: editFlags.canSelectAll },
+    );
+  } else if (selectionText.trim()) {
+    items.push({ role: 'copy' });
+  }
+  if (/^https?:/.test(linkURL)) {
+    if (items.length) items.push({ type: 'separator' });
+    items.push({ label: 'Copy link', click: () => clipboard.writeText(linkURL) });
+  }
+  return items;
 }
 
 /**
